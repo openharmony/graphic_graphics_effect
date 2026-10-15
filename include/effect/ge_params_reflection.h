@@ -488,6 +488,12 @@ enum class GEParamsMemberTag : uint32_t {
     PIXEL_MAP_MASK_SRC,
     PIXEL_MAP_MASK_DST,
     PIXEL_MAP_MASK_FILL_COLOR,
+    PIXEL_STRETCH_LEFT,
+    PIXEL_STRETCH_TOP,
+    PIXEL_STRETCH_RIGHT,
+    PIXEL_STRETCH_BOTTOM,
+    PIXEL_STRETCH_TILE_MODE,
+    PIXEL_STRETCH_IS_PERCENT,
     POINT_LIGHT_LIGHT_INTENSITY,
     POINT_LIGHT_LIGHT_COLOR,
     POINT_LIGHT_LIGHT_POSITION,
@@ -2152,6 +2158,7 @@ GE_PARAMS_TYPE_INFO(GEParticleAblationFilterParams, PARTICLE_ABLATION, ParticleA
 GE_PARAMS_TYPE_INFO(GEParticleAggregationShaderFilterParams, PARTICLE_AGGREGATION, ParticleAggregation);
 GE_PARAMS_TYPE_INFO(GEParticleCircularHaloShaderParams, PARTICLE_CIRCULAR_HALO, ParticleCircularHalo);
 GE_PARAMS_TYPE_INFO(GEPixelMapMaskParams, PIXEL_MAP_MASK, PixelMapMask);
+GE_PARAMS_TYPE_INFO(GEPixelStretchShaderFilterParams, PIXEL_STRETCH, PixelStretch);
 GE_PARAMS_TYPE_INFO(GEPointLightShaderParams, POINT_LIGHT, PointLight);
 GE_PARAMS_TYPE_INFO(GERadialGradientShaderMaskParams, RADIAL_GRADIENT_MASK, RadialGradientMask);
 GE_PARAMS_TYPE_INFO(GERippleShaderMaskParams, RIPPLE_MASK, RippleMask);
@@ -2912,6 +2919,12 @@ GE_PARAMS_FIELD_ACCESSOR(GEPixelMapMaskParams, image, PIXEL_MAP_MASK_IMAGE, Pixe
 GE_PARAMS_FIELD_ACCESSOR(GEPixelMapMaskParams, src, PIXEL_MAP_MASK_SRC, PixelMapMask_Src);
 GE_PARAMS_FIELD_ACCESSOR(GEPixelMapMaskParams, dst, PIXEL_MAP_MASK_DST, PixelMapMask_Dst);
 GE_PARAMS_FIELD_ACCESSOR(GEPixelMapMaskParams, fillColor, PIXEL_MAP_MASK_FILL_COLOR, PixelMapMask_FillColor);
+GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchShaderFilterParams, left, PIXEL_STRETCH_LEFT, PixelStretch_Left);
+GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchShaderFilterParams, top, PIXEL_STRETCH_TOP, PixelStretch_Top);
+GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchShaderFilterParams, right, PIXEL_STRETCH_RIGHT, PixelStretch_Right);
+GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchShaderFilterParams, bottom, PIXEL_STRETCH_BOTTOM, PixelStretch_Bottom);
+GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchShaderFilterParams, tileMode, PIXEL_STRETCH_TILE_MODE, PixelStretch_TileMode);
+GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchShaderFilterParams, isPercent, PIXEL_STRETCH_IS_PERCENT, PixelStretch_IsPercent);
 GE_PARAMS_FIELD_ACCESSOR(
     GEPointLightShaderParams, lightIntensity, POINT_LIGHT_LIGHT_INTENSITY, PointLight_LightIntensity);
 GE_PARAMS_FIELD_ACCESSOR(GEPointLightShaderParams, lightColor, POINT_LIGHT_LIGHT_COLOR, PointLight_LightColor);

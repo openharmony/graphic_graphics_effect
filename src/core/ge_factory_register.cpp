@@ -44,6 +44,7 @@
 #include "effect/filter/ge_mask_transition_shader_filter.h"
 #include "effect/filter/ge_mesa_blur_shader_filter.h"
 #include "effect/filter/ge_motion_blur_shader_filter.h"
+#include "effect/filter/ge_pixel_stretch_shader_filter.h"
 #include "effect/filter/ge_sdf_edge_light.h"
 #include "effect/filter/ge_sdf_from_image_filter.h"
 #include "effect/filter/ge_sound_wave_filter.h"
@@ -130,6 +131,7 @@ GE_FACTORY_REGISTER(GELightUpEffectShaderFilter)
 GE_FACTORY_REGISTER(GEMagnifierShaderFilter)
 GE_FACTORY_REGISTER(GEMaskTransitionShaderFilter)
 GE_FACTORY_REGISTER(GEMotionBlurShaderFilter)
+GE_FACTORY_REGISTER(GEPixelStretchShaderFilter)
 GE_FACTORY_REGISTER(GESDFFromImageFilter)
 GE_FACTORY_REGISTER(GESDFEdgeLight)
 GE_FACTORY_REGISTER(GESoundWaveFilter)

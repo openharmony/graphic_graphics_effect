@@ -134,6 +134,7 @@ enum class GEFilterType : int32_t {
     PARTICLE_AGGREGATION,
     STICKER_EMBOSS_FILTER,
     STICKER_LASER,
+    PIXEL_STRETCH,
     MAX,
 };
 
