@@ -14,16 +14,10 @@
  */
 
 struct [[ge::params(type=PIXEL_STRETCH, name="PixelStretch")]] GEPixelStretchShaderFilterParams {
-    [[ge::prop("PixelStretch_Left")]]
     float left = 0.0f;
-    [[ge::prop("PixelStretch_Top")]]
     float top = 0.0f;
-    [[ge::prop("PixelStretch_Right")]]
     float right = 0.0f;
-    [[ge::prop("PixelStretch_Bottom")]]
     float bottom = 0.0f;
-    [[ge::prop("PixelStretch_TileMode")]]
     int32_t tileMode = 0;
-    [[ge::prop("PixelStretch_IsPercent")]]
-    int32_t isPercent = 0;
+    bool isPercent = false;
 };

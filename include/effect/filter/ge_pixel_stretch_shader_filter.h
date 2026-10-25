@@ -18,6 +18,7 @@
 #include <memory>
 
 #include "draw/canvas.h"
+#include "ge_common.h"
 #include "ge_filter_type_info.h"
 #include "ge_shader_filter.h"
 #include "ge_visual_effect.h"
@@ -27,6 +28,12 @@
 
 namespace OHOS {
 namespace Rosen {
+
+enum class StretchType {
+    INVALID,
+    POSITIVE,
+    NEGATIVE,
+};
 
 class GE_EXPORT GEPixelStretchShaderFilter : public GEShaderFilter {
 public:
@@ -44,21 +51,17 @@ public:
 
 private:
     bool ValidateInput(const std::shared_ptr<Drawing::Image>& image) const;
-    // 拉伸量无效（全零或正负混合）时无需处理，原样返回
-    bool IsStretchInvalid() const;
+    // Invalid stretch (all zero or mixed signs): return input unchanged.
+    StretchType GetStretchType() const;
     Drawing::TileMode ToDrawingTileMode(int32_t tileMode) const;
-    // 正向拉伸：offscreen 取输出域尺寸，图像平移锚定后在四周做边缘延伸
+    // Positive stretch: render into dst-sized offscreen and extend edges.
     std::shared_ptr<Drawing::Image> DrawStretchOut(Drawing::Surface* surface,
         const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src,
         const Drawing::Rect& dst, Drawing::TileMode tileMode);
-    // 负值收缩：offscreen 取 src 尺寸，图像缩放后锚定，四周按 TileMode 填充
+    // Negative stretch: scale into src-sized offscreen and fill edges by TileMode.
     std::shared_ptr<Drawing::Image> DrawStretchIn(Drawing::Surface* surface,
-        const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src,
-        const Drawing::Rect& dst, Drawing::TileMode tileMode);
-    // 链式场景前级输出可能大于 src（内容锚定左上角），裁剪回 src 尺寸
-    std::shared_ptr<Drawing::Image> CropImage(Drawing::Surface* surface,
-        const std::shared_ptr<Drawing::Image>& image, float width, float height);
-    // 在离屏 surface 上按矩阵绘制图像并返回快照
+        const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src, const Drawing::Rect& dst,
+        Drawing::TileMode tileMode);
     std::shared_ptr<Drawing::Image> DrawOffscreen(const std::shared_ptr<Drawing::Surface>& offscreenSurface,
         const std::shared_ptr<Drawing::Image>& image, Drawing::TileMode tileMode, const Drawing::Matrix& imageMat);
 
@@ -67,9 +70,7 @@ private:
     float right_ = 0.0f;
     float bottom_ = 0.0f;
     int32_t tileMode_ = 0;
-    int32_t isPercent_ = 0;
-
-    static constexpr float EPS = 1e-5f;
+    bool isPercent_ = false;
 };
 
 } // namespace Rosen

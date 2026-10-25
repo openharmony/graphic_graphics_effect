@@ -19,6 +19,7 @@
 
 #include "draw/surface.h"
 #include "ge_log.h"
+#include "util/ge_common.h"
 
 namespace OHOS {
 namespace Rosen {
@@ -41,16 +42,17 @@ bool GEPixelStretchShaderFilter::ValidateInput(const std::shared_ptr<Drawing::Im
     return true;
 }
 
-bool GEPixelStretchShaderFilter::IsStretchInvalid() const
+StretchType GEPixelStretchShaderFilter::GetStretchType() const
 {
-    bool allZero = std::abs(left_) < EPS && std::abs(top_) < EPS &&
-        std::abs(right_) < EPS && std::abs(bottom_) < EPS;
-    if (allZero) {
-        return true;
+    if (GE_EQ(left_, 0.0f) && GE_EQ(top_, 0.0f) && GE_EQ(right_, 0.0f) && GE_EQ(bottom_, 0.0f)) {
+        return StretchType::INVALID;
     }
-    bool hasPositive = left_ > EPS || top_ > EPS || right_ > EPS || bottom_ > EPS;
-    bool hasNegative = left_ < -EPS || top_ < -EPS || right_ < -EPS || bottom_ < -EPS;
-    return hasPositive && hasNegative;
+    bool hasPositive = GE_GNE(left_, 0.0f) || GE_GNE(top_, 0.0f) || GE_GNE(right_, 0.0f) || GE_GNE(bottom_, 0.0f);
+    bool hasNegative = GE_LNE(left_, 0.0f) || GE_LNE(top_, 0.0f) || GE_LNE(right_, 0.0f) || GE_LNE(bottom_, 0.0f);
+    if (hasPositive && hasNegative) {
+        return StretchType::INVALID;
+    }
+    return hasPositive ? StretchType::POSITIVE : StretchType::NEGATIVE;
 }
 
 Drawing::TileMode GEPixelStretchShaderFilter::ToDrawingTileMode(int32_t tileMode) const
@@ -76,10 +78,11 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
         return nullptr;
     }
 
-    if (IsStretchInvalid()) {
+    auto stretchType = GetStretchType();
+    if (stretchType == StretchType::INVALID) {
         return image;
     }
-    bool isStretchOut = left_ > EPS || top_ > EPS || right_ > EPS || bottom_ > EPS;
+    bool isStretchOut = stretchType == StretchType::POSITIVE;
 
     auto surface = canvas.GetSurface();
     if (surface == nullptr) {
@@ -87,18 +90,18 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
         return image;
     }
 
-    if (!dst.IsValid() || dst.GetWidth() <= 0 || dst.GetHeight() <= 0) {
+    if (GE_LE(dst.GetWidth(), 0.0f) || GE_LE(dst.GetHeight(), 0.0f)) {
         LOGE("GEPixelStretchShaderFilter::OnProcessImage invalid dst");
         return image;
     }
 
     float srcW = src.GetWidth();
     float srcH = src.GetHeight();
-    if (srcW <= 0 || srcH <= 0) {
+    if (GE_LE(srcW, 0.0f) || GE_LE(srcH, 0.0f)) {
         return image;
     }
 
-    if (isPercent_ != 0) {
+    if (isPercent_) {
         left_ *= srcW;
         top_ *= srcH;
         right_ *= srcW;
@@ -106,45 +109,22 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
     }
 
     auto tileMode = ToDrawingTileMode(tileMode_);
-    // 链式场景：前级 filter（如 blur）的输出 image 尺寸可能大于 src（内容锚定左上角），
-    // 直接按 src 尺寸语义拉伸会把超出部分推出画布（右/下被裁）。先裁剪回 src 尺寸，
-    // 拉伸所需的边缘延伸由本 filter 的 TileMode 从内容边缘重新生成。
-    // 单独使用时 image 即 src 尺寸，不触发裁剪，路径与原始实现完全一致。
-    auto srcImage = image;
-    if (image->GetWidth() > static_cast<int>(std::ceil(srcW)) ||
-        image->GetHeight() > static_cast<int>(std::ceil(srcH))) {
-        srcImage = CropImage(surface, image, srcW, srcH);
-    }
     if (isStretchOut) {
-        return DrawStretchOut(surface, srcImage, src, dst, tileMode);
+        return DrawStretchOut(surface, image, src, dst, tileMode);
     }
-    return DrawStretchIn(surface, srcImage, src, dst, tileMode);
+    return DrawStretchIn(surface, image, src, dst, tileMode);
 }
 
-std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::CropImage(Drawing::Surface* surface,
-    const std::shared_ptr<Drawing::Image>& image, float width, float height)
+std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(Drawing::Surface* surface,
+    const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src, const Drawing::Rect& dst,
+    Drawing::TileMode tileMode)
 {
-    auto cropSurface = surface->MakeSurface(static_cast<int>(std::ceil(width)),
-        static_cast<int>(std::ceil(height)));
-    if (cropSurface == nullptr || cropSurface->GetCanvas() == nullptr) {
-        return image;
-    }
-    Drawing::Rect cropRect(0.f, 0.f, width, height);
-    Drawing::SamplingOptions samplingOptions(Drawing::FilterMode::LINEAR);
-    cropSurface->GetCanvas()->DrawImageRect(*image, cropRect, cropRect, samplingOptions);
-    return cropSurface->GetImageSnapshot();
-}
-
-std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(
-    Drawing::Surface* surface, const std::shared_ptr<Drawing::Image>& image,
-    const Drawing::Rect& src, const Drawing::Rect& dst, Drawing::TileMode tileMode)
-{
-    auto offscreenSurface = surface->MakeSurface(static_cast<int>(std::ceil(dst.GetWidth())),
-        static_cast<int>(std::ceil(dst.GetHeight())));
+    auto offscreenSurface =
+        surface->MakeSurface(static_cast<int>(std::ceil(dst.GetWidth())), static_cast<int>(std::ceil(dst.GetHeight())));
     if (offscreenSurface == nullptr) {
         return image;
     }
-    // src 区域在输出域中的相对偏移；单独使用时恰为 (left_, top_)，与原实现等价
+    // Relative offset of src in dst; equals (left_, top_) when used standalone.
     Drawing::Matrix imageMat;
     imageMat.Translate(left_, top_);
     return DrawOffscreen(offscreenSurface, image, tileMode, imageMat);
@@ -156,17 +136,13 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
 {
     float srcW = src.GetWidth();
     float srcH = src.GetHeight();
-    if (srcW <= 0.f || srcH <= 0.f) {
-        return image;
-    }
     float scaledW = srcW + left_ + right_;
     float scaledH = srcH + top_ + bottom_;
-    if (scaledW <= 0.f || scaledH <= 0.f) {
+    if (GE_LE(scaledW, 0.0f) || GE_LE(scaledH, 0.0f)) {
         return image;
     }
-    // 三元防护确保除数非零
-    float scaleX = srcW > 0.f ? scaledW / srcW : 1.f;
-    float scaleY = srcH > 0.f ? scaledH / srcH : 1.f;
+    float scaleX = GE_GNE(srcW, 0.0f) ? scaledW / srcW : 1.f;
+    float scaleY = GE_GNE(srcH, 0.0f) ? scaledH / srcH : 1.f;
     auto offscreenSurface = surface->MakeSurface(static_cast<int>(std::ceil(srcW)),
         static_cast<int>(std::ceil(srcH)));
     if (offscreenSurface == nullptr) {

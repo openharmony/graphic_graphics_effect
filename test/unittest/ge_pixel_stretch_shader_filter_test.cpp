@@ -40,7 +40,6 @@ private:
     Drawing::Surface* surface_ = nullptr;
 };
 
-// 构造 CPU raster surface，使 MakeSurface/DrawBackground/GetImageSnapshot 全链路可用
 std::shared_ptr<Drawing::Surface> MakeRasterSurface(int width, int height)
 {
     auto surface = std::make_shared<Drawing::Surface>();
@@ -62,8 +61,6 @@ public:
 
     static inline Drawing::Canvas noSurfaceCanvas_;
     std::shared_ptr<Drawing::Image> image_ { nullptr };
-
-    // src 与 image 尺寸一致（50x50），dst 外扩供正向拉伸
     Drawing::Rect src_ { 0.0f, 0.0f, 50.0f, 50.0f };
     Drawing::Rect dst_ { -10.0f, -10.0f, 70.0f, 70.0f };
 
@@ -88,11 +85,11 @@ void GEPixelStretchShaderFilterTest::SetUp()
 void GEPixelStretchShaderFilterTest::TearDown() {}
 
 /**
- * @tc.name: ConstructWithFiniteParams001
- * @tc.desc: 有限参数构造，成员保留入参值
+ * @tc.name: ConstructWithFiniteParams
+ * @tc.desc: Finite constructor parameters are accepted.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, ConstructWithFiniteParams001, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ConstructWithFiniteParams, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = 1.0f;
@@ -100,17 +97,17 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ConstructWithFiniteParams001, TestSize.
     params.right = 3.0f;
     params.bottom = 4.0f;
     params.tileMode = 1;
-    params.isPercent = 0;
+    params.isPercent = false;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
     EXPECT_NE(filter, nullptr);
 }
 
 /**
- * @tc.name: ConstructWithInfLeft002
- * @tc.desc: left 为 inf 时全部拉伸量清零
+ * @tc.name: ConstructWithInfiniteLeft
+ * @tc.desc: An infinite left stretch clears all stretch values.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, ConstructWithInfLeft002, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ConstructWithInfiniteLeft, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = std::numeric_limits<float>::infinity();
@@ -118,60 +115,54 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ConstructWithInfLeft002, TestSize.Level
     params.right = 1.0f;
     params.bottom = 1.0f;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    EXPECT_NE(filter, nullptr);
-    // 全零输入走 OnProcessImage 原样返回分支，间接验证清零
-    auto result = filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_);
-    EXPECT_EQ(result, image_);
+    EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_), image_);
 }
 
 /**
- * @tc.name: ConstructWithInfTop003
- * @tc.desc: top 为 inf 时全部拉伸量清零
+ * @tc.name: ConstructWithInfiniteTop
+ * @tc.desc: An infinite top stretch clears all stretch values.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, ConstructWithInfTop003, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ConstructWithInfiniteTop, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.top = std::numeric_limits<float>::infinity();
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    auto result = filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_);
-    EXPECT_EQ(result, image_);
+    EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_), image_);
 }
 
 /**
- * @tc.name: ConstructWithInfRight004
- * @tc.desc: right 为 inf 时全部拉伸量清零
+ * @tc.name: ConstructWithInfiniteRight
+ * @tc.desc: An infinite right stretch clears all stretch values.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, ConstructWithInfRight004, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ConstructWithInfiniteRight, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.right = std::numeric_limits<float>::infinity();
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    auto result = filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_);
-    EXPECT_EQ(result, image_);
+    EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_), image_);
 }
 
 /**
- * @tc.name: ConstructWithInfBottom005
- * @tc.desc: bottom 为 inf 时全部拉伸量清零
+ * @tc.name: ConstructWithInfiniteBottom
+ * @tc.desc: An infinite bottom stretch clears all stretch values.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, ConstructWithInfBottom005, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ConstructWithInfiniteBottom, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.bottom = std::numeric_limits<float>::infinity();
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    auto result = filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_);
-    EXPECT_EQ(result, image_);
+    EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_), image_);
 }
 
 /**
- * @tc.name: ValidateInputNull006
- * @tc.desc: 空 image 输入校验失败，OnProcessImage 返回 nullptr
+ * @tc.name: ValidateInputWithNullImage
+ * @tc.desc: A null input image is rejected.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, ValidateInputNull006, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ValidateInputWithNullImage, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = 5.0f;
@@ -180,11 +171,11 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ValidateInputNull006, TestSize.Level1)
 }
 
 /**
- * @tc.name: ValidateInputZeroWidth007
- * @tc.desc: 宽为 0 的 image 校验失败
+ * @tc.name: ValidateInputWithZeroWidth
+ * @tc.desc: An image with zero width is rejected.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, ValidateInputZeroWidth007, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ValidateInputWithZeroWidth, TestSize.Level1)
 {
     Drawing::Bitmap bmp;
     Drawing::BitmapFormat format { Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_OPAQUE };
@@ -197,11 +188,11 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ValidateInputZeroWidth007, TestSize.Lev
 }
 
 /**
- * @tc.name: ValidateInputZeroHeight008
- * @tc.desc: 高为 0 的 image 校验失败
+ * @tc.name: ValidateInputWithZeroHeight
+ * @tc.desc: An image with zero height is rejected.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, ValidateInputZeroHeight008, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ValidateInputWithZeroHeight, TestSize.Level1)
 {
     Drawing::Bitmap bmp;
     Drawing::BitmapFormat format { Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_OPAQUE };
@@ -214,27 +205,23 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ValidateInputZeroHeight008, TestSize.Le
 }
 
 /**
- * @tc.name: AllZeroStretchReturnsOriginal009
- * @tc.desc: 全零拉伸量时原样返回
+ * @tc.name: AllZeroStretchReturnsOriginal
+ * @tc.desc: All-zero stretch returns the original image.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, AllZeroStretchReturnsOriginal009, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, AllZeroStretchReturnsOriginal, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
-    params.left = 0.0f;
-    params.top = 0.0f;
-    params.right = 0.0f;
-    params.bottom = 0.0f;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
     EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_), image_);
 }
 
 /**
- * @tc.name: MixedSignReturnsOriginal010
- * @tc.desc: 正负拉伸量混用时原样返回
+ * @tc.name: MixedSignStretchReturnsOriginal
+ * @tc.desc: Mixed-sign stretch returns the original image.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, MixedSignReturnsOriginal010, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, MixedSignStretchReturnsOriginal, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = 5.0f;
@@ -244,64 +231,90 @@ HWTEST_F(GEPixelStretchShaderFilterTest, MixedSignReturnsOriginal010, TestSize.L
 }
 
 /**
- * @tc.name: NullSurfaceReturnsOriginal011
- * @tc.desc: canvas 无 surface 时原样返回
+ * @tc.name: NullSurfaceReturnsOriginal
+ * @tc.desc: A canvas without surface returns the original image.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, NullSurfaceReturnsOriginal011, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, NullSurfaceReturnsOriginal, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = 5.0f;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    // noSurfaceCanvas_ 的 GetSurface 返回 nullptr
     EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_), image_);
 }
 
 /**
- * @tc.name: InvalidDstReturnsOriginal012
- * @tc.desc: dst 宽高非法时原样返回
+ * @tc.name: InvalidDstWidthReturnsOriginal
+ * @tc.desc: A zero-width destination returns the original image.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, InvalidDstReturnsOriginal012, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, InvalidDstWidthReturnsOriginal, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = 5.0f;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
-    Drawing::Rect invalidDst { 0.0f, 0.0f, 0.0f, 50.0f }; // 宽为 0
+    Drawing::Rect invalidDst { 0.0f, 0.0f, 0.0f, 50.0f };
     EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, invalidDst), image_);
-    Drawing::Rect invalidDst2 { 0.0f, 0.0f, 50.0f, -1.0f }; // 高为负
-    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, invalidDst2), image_);
 }
 
 /**
- * @tc.name: InvalidSrcReturnsOriginal013
- * @tc.desc: src 宽高非法时原样返回
+ * @tc.name: InvalidDstHeightReturnsOriginal
+ * @tc.desc: A negative-height destination returns the original image.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, InvalidSrcReturnsOriginal013, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, InvalidDstHeightReturnsOriginal, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = 5.0f;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
-    Drawing::Rect invalidSrc { 0.0f, 0.0f, 0.0f, 50.0f }; // 宽为 0
-    EXPECT_EQ(filter->OnProcessImage(canvas, image_, invalidSrc, dst_), image_);
-    Drawing::Rect invalidSrc2 { 0.0f, 0.0f, 50.0f, 0.0f }; // 高为 0
-    EXPECT_EQ(filter->OnProcessImage(canvas, image_, invalidSrc2, dst_), image_);
+    Drawing::Rect invalidDst { 0.0f, 0.0f, 50.0f, -1.0f };
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, invalidDst), image_);
 }
 
 /**
- * @tc.name: ToDrawingTileModeMapping014
- * @tc.desc: tileMode 0-3 及非法值映射 CLAMP/REPEAT/MIRROR/DECAL/CLAMP
+ * @tc.name: InvalidSrcWidthReturnsOriginal
+ * @tc.desc: A zero-width source returns the original image.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, ToDrawingTileModeMapping014, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, InvalidSrcWidthReturnsOriginal, TestSize.Level1)
 {
-    // 通过各 tileMode 走主路径验证映射不崩溃且输出尺寸正确
-    for (int mode = 0; mode <= 4; mode++) { // 4: illegal value falls to default
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.left = 5.0f;
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    auto surface = MakeRasterSurface(80, 80);
+    PixelStretchTestCanvas canvas(surface.get());
+    Drawing::Rect invalidSrc { 0.0f, 0.0f, 0.0f, 50.0f };
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, invalidSrc, dst_), image_);
+}
+
+/**
+ * @tc.name: InvalidSrcHeightReturnsOriginal
+ * @tc.desc: A zero-height source returns the original image.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, InvalidSrcHeightReturnsOriginal, TestSize.Level1)
+{
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.left = 5.0f;
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    auto surface = MakeRasterSurface(80, 80);
+    PixelStretchTestCanvas canvas(surface.get());
+    Drawing::Rect invalidSrc { 0.0f, 0.0f, 50.0f, 0.0f };
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, invalidSrc, dst_), image_);
+}
+
+/**
+ * @tc.name: TileModeMapping
+ * @tc.desc: All supported tile modes and an illegal value map without crashing.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, TileModeMapping, TestSize.Level1)
+{
+    for (int mode = 0; mode <= 4; mode++) {
         Drawing::GEPixelStretchShaderFilterParams params;
         params.left = 4.0f;
         params.top = 4.0f;
@@ -313,45 +326,44 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ToDrawingTileModeMapping014, TestSize.L
         PixelStretchTestCanvas canvas(surface.get());
         auto result = filter->OnProcessImage(canvas, image_, src_, dst_);
         EXPECT_NE(result, nullptr);
-        EXPECT_EQ(result->GetWidth(), 80); // 80: dst width (50 + 4 * 2)
+        EXPECT_EQ(result->GetWidth(), 80);
     }
 }
 
 /**
- * @tc.name: PercentConversionPositive015
- * @tc.desc: isPercent=1 时拉伸量按 src 尺寸换算（正向）
+ * @tc.name: PercentStretchPositive
+ * @tc.desc: Percent stretch values are scaled by the source size.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, PercentConversionPositive015, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, PercentStretchPositive, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
-    params.left = 0.2f;   // 50 * 0.2 = 10
-    params.top = 0.1f;    // 50 * 0.1 = 5
+    params.left = 0.2f;
+    params.top = 0.1f;
     params.right = 0.2f;
     params.bottom = 0.1f;
-    params.isPercent = 1;
+    params.isPercent = true;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
     auto result = filter->OnProcessImage(canvas, image_, src_, dst_);
     EXPECT_NE(result, nullptr);
-    // dst(80x80) > src+换算拉伸(50+10+10=70)，offscreen 取 dst
     EXPECT_EQ(result->GetWidth(), 80);
 }
 
 /**
- * @tc.name: AbsoluteValuePositive016
- * @tc.desc: isPercent=0 时拉伸量直接按像素使用（正向）
+ * @tc.name: AbsoluteStretchPositive
+ * @tc.desc: Absolute stretch values are used as pixels.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, AbsoluteValuePositive016, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, AbsoluteStretchPositive, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = 8.0f;
     params.top = 6.0f;
     params.right = 8.0f;
     params.bottom = 6.0f;
-    params.isPercent = 0;
+    params.isPercent = false;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
@@ -361,11 +373,11 @@ HWTEST_F(GEPixelStretchShaderFilterTest, AbsoluteValuePositive016, TestSize.Leve
 }
 
 /**
- * @tc.name: NoPassthroughWhenImageSmaller019
- * @tc.desc: image 小于 dst（单独使用场景）时不透传，走拉伸路径
+ * @tc.name: ImageSmallerThanDstStillStretches
+ * @tc.desc: An image smaller than dst still goes through the stretch path.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, NoPassthroughWhenImageSmaller019, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ImageSmallerThanDstStillStretches, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = 10.0f;
@@ -377,15 +389,15 @@ HWTEST_F(GEPixelStretchShaderFilterTest, NoPassthroughWhenImageSmaller019, TestS
     PixelStretchTestCanvas canvas(surface.get());
     auto result = filter->OnProcessImage(canvas, image_, src_, dst_);
     EXPECT_NE(result, nullptr);
-    EXPECT_NE(result, image_); // 未透传，产生了新图
+    EXPECT_NE(result, image_);
 }
 
 /**
- * @tc.name: StretchOutOutputSize020
- * @tc.desc: 正向拉伸输出尺寸等于 dst 尺寸
+ * @tc.name: StretchOutOutputSize
+ * @tc.desc: Positive stretch output has the destination size.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, StretchOutOutputSize020, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchOutOutputSize, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = 3.0f;
@@ -402,11 +414,11 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchOutOutputSize020, TestSize.Level
 }
 
 /**
- * @tc.name: StretchInOutputSize021
- * @tc.desc: 负值收缩输出尺寸等于 src 尺寸
+ * @tc.name: StretchInOutputSize
+ * @tc.desc: Negative stretch output has the source size.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, StretchInOutputSize021, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchInOutputSize, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = -3.0f;
@@ -418,20 +430,20 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInOutputSize021, TestSize.Level1
     PixelStretchTestCanvas canvas(surface.get());
     auto result = filter->OnProcessImage(canvas, image_, src_, dst_);
     EXPECT_NE(result, nullptr);
-    EXPECT_EQ(result->GetWidth(), 50); // 50: src width
+    EXPECT_EQ(result->GetWidth(), 50);
     EXPECT_EQ(result->GetHeight(), 50);
 }
 
 /**
- * @tc.name: StretchInScaledWidthInvalid022
- * @tc.desc: 负值收缩导致 scaledW<=0 时原样返回
+ * @tc.name: StretchInScaledWidthInvalid
+ * @tc.desc: Negative stretch that makes scaled width non-positive returns the original image.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScaledWidthInvalid022, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScaledWidthInvalid, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = -30.0f;
-    params.right = -30.0f; // scaledW = 50 - 60 < 0
+    params.right = -30.0f;
     params.top = -1.0f;
     params.bottom = -1.0f;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
@@ -441,17 +453,17 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScaledWidthInvalid022, TestSiz
 }
 
 /**
- * @tc.name: StretchInScaledHeightInvalid023
- * @tc.desc: 负值收缩导致 scaledH<=0 时原样返回
+ * @tc.name: StretchInScaledHeightInvalid
+ * @tc.desc: Negative stretch that makes scaled height non-positive returns the original image.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScaledHeightInvalid023, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScaledHeightInvalid, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = -1.0f;
     params.right = -1.0f;
     params.top = -30.0f;
-    params.bottom = -30.0f; // scaledH = 50 - 60 < 0
+    params.bottom = -30.0f;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
@@ -459,39 +471,39 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScaledHeightInvalid023, TestSi
 }
 
 /**
- * @tc.name: StretchInPercent024
- * @tc.desc: 负值 + isPercent=1 换算后收缩
+ * @tc.name: StretchInPercent
+ * @tc.desc: Negative percent stretch shrinks the image.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, StretchInPercent024, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchInPercent, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
-    params.left = -0.1f;  // 50 * -0.1 = -5
+    params.left = -0.1f;
     params.top = -0.1f;
     params.right = -0.1f;
     params.bottom = -0.1f;
-    params.isPercent = 1;
+    params.isPercent = true;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
     auto result = filter->OnProcessImage(canvas, image_, src_, dst_);
     EXPECT_NE(result, nullptr);
-    EXPECT_EQ(result->GetWidth(), 50); // 50: src width（负值输出域取 src）
+    EXPECT_EQ(result->GetWidth(), 50);
 }
 
 /**
- * @tc.name: TileModeRepeatStretchOut025
- * @tc.desc: 正向拉伸 + REPEAT tileMode 输出尺寸正确
+ * @tc.name: TileModeRepeatStretchOut
+ * @tc.desc: Positive stretch with REPEAT tile mode keeps the destination size.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, TileModeRepeatStretchOut025, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, TileModeRepeatStretchOut, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = 10.0f;
     params.top = 10.0f;
     params.right = 10.0f;
     params.bottom = 10.0f;
-    params.tileMode = 1; // 1: REPEAT
+    params.tileMode = 1;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
@@ -501,11 +513,11 @@ HWTEST_F(GEPixelStretchShaderFilterTest, TileModeRepeatStretchOut025, TestSize.L
 }
 
 /**
- * @tc.name: OffscreenCreateFailReturnsOriginal026
- * @tc.desc: 离屏创建失败（超大尺寸）时原样返回
+ * @tc.name: OffscreenCreateFailureReturnsOriginal
+ * @tc.desc: Offscreen allocation failure returns the original image.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, OffscreenCreateFailReturnsOriginal026, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, OffscreenCreateFailureReturnsOriginal, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.left = 100000.0f;
@@ -517,34 +529,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, OffscreenCreateFailReturnsOriginal026, 
     PixelStretchTestCanvas canvas(surface.get());
     Drawing::Rect hugeDst { -100000.0f, -100000.0f, 400000.0f, 400000.0f };
     auto result = filter->OnProcessImage(canvas, image_, src_, hugeDst);
-    // raster 离屏分配失败时返回原 image
     EXPECT_TRUE(result == image_ || result == nullptr);
-}
-/**
- * @tc.name: ChainedOversizedImageCropped017
- * @tc.desc: 链式场景前级输出大于 src 时裁剪回 src 尺寸再拉伸（右/下不再被裁）
- * @tc.type: FUNC
- */
-HWTEST_F(GEPixelStretchShaderFilterTest, ChainedOversizedImageCropped017, TestSize.Level1)
-{
-    Drawing::GEPixelStretchShaderFilterParams params;
-    params.left = 10.0f;
-    params.top = 10.0f;
-    params.right = 10.0f;
-    params.bottom = 10.0f;
-    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    auto surface = MakeRasterSurface(80, 80);
-    PixelStretchTestCanvas canvas(surface.get());
-    // 模拟前级（blur）输出：尺寸大于 src（内容锚定左上角）
-    Drawing::Bitmap bigBmp;
-    Drawing::BitmapFormat format { Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_OPAQUE };
-    bigBmp.Build(80, 80, format);
-    bigBmp.ClearWithColor(Drawing::Color::COLOR_RED);
-    auto bigImage = bigBmp.MakeImage();
-    auto result = filter->OnProcessImage(canvas, bigImage, src_, dst_);
-    EXPECT_NE(result, nullptr);
-    EXPECT_EQ(result->GetWidth(), 80);
-    EXPECT_EQ(result->GetHeight(), 80);
 }
 
 } // namespace Rosen
