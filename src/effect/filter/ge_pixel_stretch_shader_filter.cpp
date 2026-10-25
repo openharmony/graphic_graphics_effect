@@ -19,11 +19,9 @@
 
 #include "draw/surface.h"
 #include "ge_log.h"
-#include "util/ge_common.h"
 
 namespace OHOS {
 namespace Rosen {
-
 GEPixelStretchShaderFilter::GEPixelStretchShaderFilter(const Drawing::GEPixelStretchShaderFilterParams& params)
     : left_(params.left), top_(params.top), right_(params.right), bottom_(params.bottom), tileMode_(params.tileMode),
       isPercent_(params.isPercent)
@@ -136,13 +134,16 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
 {
     float srcW = src.GetWidth();
     float srcH = src.GetHeight();
+    if (GE_LE(srcW, 0.0f) || GE_LE(srcH, 0.0f)) {
+        return image;
+    }
     float scaledW = srcW + left_ + right_;
     float scaledH = srcH + top_ + bottom_;
     if (GE_LE(scaledW, 0.0f) || GE_LE(scaledH, 0.0f)) {
         return image;
     }
-    float scaleX = GE_GNE(srcW, 0.0f) ? scaledW / srcW : 1.f;
-    float scaleY = GE_GNE(srcH, 0.0f) ? scaledH / srcH : 1.f;
+    float scaleX = srcW > 0.f ? scaledW / srcW : 1.f;
+    float scaleY = srcH > 0.f ? scaledH / srcH : 1.f;
     auto offscreenSurface = surface->MakeSurface(static_cast<int>(std::ceil(srcW)),
         static_cast<int>(std::ceil(srcH)));
     if (offscreenSurface == nullptr) {
