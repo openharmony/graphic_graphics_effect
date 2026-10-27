@@ -134,9 +134,6 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
 {
     float srcW = src.GetWidth();
     float srcH = src.GetHeight();
-    if (GE_LE(srcW, 0.0f) || GE_LE(srcH, 0.0f)) {
-        return image;
-    }
     float scaledW = srcW + left_ + right_;
     float scaledH = srcH + top_ + bottom_;
     if (GE_LE(scaledW, 0.0f) || GE_LE(scaledH, 0.0f)) {
