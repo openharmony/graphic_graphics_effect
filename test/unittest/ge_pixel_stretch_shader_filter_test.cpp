@@ -532,5 +532,80 @@ HWTEST_F(GEPixelStretchShaderFilterTest, OffscreenCreateFailureReturnsOriginal, 
     EXPECT_TRUE(result == image_ || result == nullptr);
 }
 
+/**
+ * @tc.name: ValidateInputWithEmptyImage
+ * @tc.desc: A non-null image with zero width is rejected.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, ValidateInputWithEmptyImage, TestSize.Level1)
+{
+    auto emptyImage = std::make_shared<Drawing::Image>();
+    ASSERT_NE(emptyImage, nullptr);
+    EXPECT_EQ(emptyImage->GetWidth(), 0);
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.left = 5.0f;
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, emptyImage, src_, dst_), nullptr);
+}
+
+/**
+ * @tc.name: GetStretchTypeTopOnly
+ * @tc.desc: Only the top stretch is non-zero, exercising the second equality check.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, GetStretchTypeTopOnly, TestSize.Level1)
+{
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.top = 1.0f;
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_), image_);
+}
+
+/**
+ * @tc.name: GetStretchTypeRightOnly
+ * @tc.desc: Only the right stretch is non-zero, exercising the third equality check.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, GetStretchTypeRightOnly, TestSize.Level1)
+{
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = 1.0f;
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_), image_);
+}
+
+/**
+ * @tc.name: GetStretchTypeBottomOnly
+ * @tc.desc: Only the bottom stretch is non-zero, exercising the fourth equality check.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, GetStretchTypeBottomOnly, TestSize.Level1)
+{
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.bottom = 1.0f;
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_), image_);
+}
+
+/**
+ * @tc.name: StretchInOffscreenCreateFailureReturnsOriginal
+ * @tc.desc: Negative stretch whose offscreen surface cannot be created returns the original image.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchInOffscreenCreateFailureReturnsOriginal, TestSize.Level1)
+{
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.left = -1.0f;
+    params.top = -1.0f;
+    params.right = -1.0f;
+    params.bottom = -1.0f;
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    auto surface = MakeRasterSurface(80, 80);
+    PixelStretchTestCanvas canvas(surface.get());
+    Drawing::Rect hugeSrc { 0.0f, 0.0f, 400000.0f, 400000.0f };
+    auto result = filter->OnProcessImage(canvas, image_, hugeSrc, dst_);
+    EXPECT_TRUE(result == image_ || result == nullptr);
+}
+
 } // namespace Rosen
 } // namespace OHOS
