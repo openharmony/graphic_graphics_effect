@@ -99,6 +99,11 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
         return image;
     }
 
+    // The legacy drawable shrank the snapshot by one pixel and skipped the stretch when that left an empty rect.
+    if (image->GetWidth() <= 1 || image->GetHeight() <= 1) {
+        return image;
+    }
+
     if (isPercent_) {
         left_ *= srcW;
         top_ *= srcH;
@@ -107,10 +112,28 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
     }
 
     auto tileMode = ToDrawingTileMode(tileMode_);
+    // Keep the source region identical to the legacy drawable, which lost the last row and column of the content.
+    auto sourceImage = CropTrailingEdge(surface, image);
     if (isStretchOut) {
-        return DrawStretchOut(surface, image, src, dst, tileMode);
+        return DrawStretchOut(surface, sourceImage, src, dst, tileMode);
     }
-    return DrawStretchIn(surface, image, src, dst, tileMode);
+    return DrawStretchIn(surface, sourceImage, src, dst, tileMode);
+}
+
+std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::CropTrailingEdge(
+    Drawing::Surface* surface, const std::shared_ptr<Drawing::Image>& image)
+{
+    // The legacy drawable treated the snapshot's right and bottom edges as inclusive, so the last row and column never
+    // reached the shader; crop the same pixel to keep the stretched band colors identical.
+    constexpr int32_t droppedEdge = 1;
+    int32_t width = image->GetWidth();
+    int32_t height = image->GetHeight();
+    auto croppedSurface = surface->MakeSurface(width - droppedEdge, height - droppedEdge);
+    if (croppedSurface == nullptr) {
+        return image;
+    }
+    Drawing::Matrix identity;
+    return DrawOffscreen(croppedSurface, image, Drawing::TileMode::CLAMP, identity);
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(Drawing::Surface* surface,
