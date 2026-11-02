@@ -122,9 +122,9 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(Drawi
     if (offscreenSurface == nullptr) {
         return image;
     }
-    // Relative offset of src in dst; equals (left_, top_) when used standalone.
+    // The host rounds the destination rect to whole pixels, so round the offset too or the content drifts.
     Drawing::Matrix imageMat;
-    imageMat.Translate(left_, top_);
+    imageMat.Translate(std::round(left_), std::round(top_));
     return DrawOffscreen(offscreenSurface, image, tileMode, imageMat);
 }
 
