@@ -328,38 +328,6 @@ HWTEST_F(GEPixelStretchShaderFilterTest, InvalidDstHeightReturnsOriginal, TestSi
 }
 
 /**
- * @tc.name: InvalidSrcWidthReturnsOriginal
- * @tc.desc: A zero-width source returns the original image.
- * @tc.type: FUNC
- */
-HWTEST_F(GEPixelStretchShaderFilterTest, InvalidSrcWidthReturnsOriginal, TestSize.Level1)
-{
-    Drawing::GEPixelStretchShaderFilterParams params;
-    params.left = 5.0f;
-    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    auto surface = MakeRasterSurface(80, 80);
-    PixelStretchTestCanvas canvas(surface.get());
-    Drawing::Rect invalidSrc { 0.0f, 0.0f, 0.0f, 50.0f };
-    EXPECT_EQ(filter->OnProcessImage(canvas, image_, invalidSrc, dst_), image_);
-}
-
-/**
- * @tc.name: InvalidSrcHeightReturnsOriginal
- * @tc.desc: A zero-height source returns the original image.
- * @tc.type: FUNC
- */
-HWTEST_F(GEPixelStretchShaderFilterTest, InvalidSrcHeightReturnsOriginal, TestSize.Level1)
-{
-    Drawing::GEPixelStretchShaderFilterParams params;
-    params.left = 5.0f;
-    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    auto surface = MakeRasterSurface(80, 80);
-    PixelStretchTestCanvas canvas(surface.get());
-    Drawing::Rect invalidSrc { 0.0f, 0.0f, 50.0f, 0.0f };
-    EXPECT_EQ(filter->OnProcessImage(canvas, image_, invalidSrc, dst_), image_);
-}
-
-/**
  * @tc.name: TileModeMapping
  * @tc.desc: All supported tile modes and an illegal value map without crashing.
  * @tc.type: FUNC

@@ -93,18 +93,14 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
         return image;
     }
 
-    float srcW = src.GetWidth();
-    float srcH = src.GetHeight();
-    if (GE_LE(srcW, 0.0f) || GE_LE(srcH, 0.0f)) {
-        return image;
-    }
-
     // The legacy drawable shrank the snapshot by one pixel and skipped the stretch when that left an empty rect.
     if (image->GetWidth() <= 1 || image->GetHeight() <= 1) {
         return image;
     }
 
     if (isPercent_) {
+        float srcW = src.GetWidth();
+        float srcH = src.GetHeight();
         left_ *= srcW;
         top_ *= srcH;
         right_ *= srcW;
