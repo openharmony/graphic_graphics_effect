@@ -108,12 +108,10 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
     }
 
     auto tileMode = ToDrawingTileMode(tileMode_);
-    // Keep the source region identical to the legacy drawable, which lost the last row and column of the content.
-    auto sourceImage = CropTrailingEdge(surface, image);
     if (isStretchOut) {
-        return DrawStretchOut(surface, sourceImage, src, dst, tileMode);
+        return DrawStretchOut(surface, image, src, dst, tileMode);
     }
-    return DrawStretchIn(surface, sourceImage, src, dst, tileMode);
+    return DrawStretchIn(surface, image, src, dst, tileMode);
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::CropTrailingEdge(
@@ -144,7 +142,9 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(Drawi
     // The host rounds the destination rect to whole pixels, so round the offset too or the content drifts.
     Drawing::Matrix imageMat;
     imageMat.Translate(std::round(left_), std::round(top_));
-    return DrawOffscreen(offscreenSurface, image, tileMode, imageMat);
+    // Crop only once the offscreen surface exists, otherwise the failure path returns a cut-down image.
+    auto sourceImage = CropTrailingEdge(surface, image);
+    return DrawOffscreen(offscreenSurface, sourceImage, tileMode, imageMat);
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
@@ -167,7 +167,8 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
     }
     Drawing::Matrix imageMat;
     imageMat.SetScaleTranslate(scaleX, scaleY, -left_, -top_);
-    return DrawOffscreen(offscreenSurface, image, tileMode, imageMat);
+    auto sourceImage = CropTrailingEdge(surface, image);
+    return DrawOffscreen(offscreenSurface, sourceImage, tileMode, imageMat);
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawOffscreen(
