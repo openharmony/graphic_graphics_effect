@@ -99,12 +99,13 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
     }
 
     if (isPercent_) {
-        float srcW = src.GetWidth();
-        float srcH = src.GetHeight();
-        left_ *= srcW;
-        top_ *= srcH;
-        right_ *= srcW;
-        bottom_ *= srcH;
+        // Percent widths are relative to the node size, not to the clipped snapshot.
+        Drawing::Rect nodeRect(0.0f, 0.0f, canvasInfo_.geoWidth, canvasInfo_.geoHeight);
+        canvasInfo_.mat.MapRect(nodeRect, nodeRect);
+        left_ *= nodeRect.GetWidth();
+        right_ *= nodeRect.GetWidth();
+        top_ *= nodeRect.GetHeight();
+        bottom_ *= nodeRect.GetHeight();
     }
 
     auto tileMode = ToDrawingTileMode(tileMode_);
@@ -127,53 +128,62 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::CropTrailingEdge(
         return image;
     }
     Drawing::Matrix identity;
-    return DrawOffscreen(croppedSurface, image, Drawing::TileMode::CLAMP, identity);
+    return DrawOffscreen(croppedSurface, image, Drawing::TileMode::CLAMP, identity,
+        Drawing::Rect(0.0f, 0.0f, width - droppedEdge, height - droppedEdge));
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(Drawing::Surface* surface,
     const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src, const Drawing::Rect& dst,
     Drawing::TileMode tileMode)
 {
-    auto offscreenSurface =
-        surface->MakeSurface(static_cast<int>(std::ceil(dst.GetWidth())), static_cast<int>(std::ceil(dst.GetHeight())));
+    int32_t width = static_cast<int32_t>(std::ceil(dst.GetWidth()));
+    int32_t height = static_cast<int32_t>(std::ceil(dst.GetHeight()));
+    auto offscreenSurface = surface->MakeSurface(width, height);
     if (offscreenSurface == nullptr) {
         return image;
     }
-    // The host rounds the destination rect to whole pixels, so round the offset too or the content drifts.
+    // The snapshot starts where it was captured, not at the node's left edge. The cached dst keeps its size only,
+    // so neither dst nor left_ can supply that offset.
     Drawing::Matrix imageMat;
-    imageMat.Translate(std::round(left_), std::round(top_));
-    // Crop only once the offscreen surface exists, otherwise the failure path returns a cut-down image.
+    imageMat.Translate(
+        canvasInfo_.tranX - canvasInfo_.materialDst.GetLeft(), canvasInfo_.tranY - canvasInfo_.materialDst.GetTop());
+    // Legacy parity: the original drawable sampled the content without its last row and column, and left the
+    // outermost row and column of the visible rect unpainted.
     auto sourceImage = CropTrailingEdge(surface, image);
-    return DrawOffscreen(offscreenSurface, sourceImage, tileMode, imageMat);
+    return DrawOffscreen(
+        offscreenSurface, sourceImage, tileMode, imageMat, Drawing::Rect(0.0f, 0.0f, width - 1, height - 1));
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
     Drawing::Surface* surface, const std::shared_ptr<Drawing::Image>& image,
     const Drawing::Rect& src, const Drawing::Rect& dst, Drawing::TileMode tileMode)
 {
-    float srcW = src.GetWidth();
-    float srcH = src.GetHeight();
-    float scaledW = srcW + left_ + right_;
-    float scaledH = srcH + top_ + bottom_;
+    // The legacy drawable's bounds lost their last row and column, and the scale ratio used that shrunk size.
+    float paintedW = src.GetWidth() - 1.0f;
+    float paintedH = src.GetHeight() - 1.0f;
+    float scaledW = paintedW + left_ + right_;
+    float scaledH = paintedH + top_ + bottom_;
     if (GE_LE(scaledW, 0.0f) || GE_LE(scaledH, 0.0f)) {
         return image;
     }
-    float scaleX = srcW > 0.f ? scaledW / srcW : 1.f;
-    float scaleY = srcH > 0.f ? scaledH / srcH : 1.f;
-    auto offscreenSurface = surface->MakeSurface(static_cast<int>(std::ceil(srcW)),
-        static_cast<int>(std::ceil(srcH)));
+    float scaleX = paintedW > 0.f ? scaledW / paintedW : 1.f;
+    float scaleY = paintedH > 0.f ? scaledH / paintedH : 1.f;
+    int32_t width = static_cast<int32_t>(std::ceil(src.GetWidth()));
+    int32_t height = static_cast<int32_t>(std::ceil(src.GetHeight()));
+    auto offscreenSurface = surface->MakeSurface(width, height);
     if (offscreenSurface == nullptr) {
         return image;
     }
     Drawing::Matrix imageMat;
     imageMat.SetScaleTranslate(scaleX, scaleY, -left_, -top_);
     auto sourceImage = CropTrailingEdge(surface, image);
-    return DrawOffscreen(offscreenSurface, sourceImage, tileMode, imageMat);
+    return DrawOffscreen(
+        offscreenSurface, sourceImage, tileMode, imageMat, Drawing::Rect(0.0f, 0.0f, width - 1, height - 1));
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawOffscreen(
     const std::shared_ptr<Drawing::Surface>& offscreenSurface, const std::shared_ptr<Drawing::Image>& image,
-    Drawing::TileMode tileMode, const Drawing::Matrix& imageMat)
+    Drawing::TileMode tileMode, const Drawing::Matrix& imageMat, const Drawing::Rect& paintedRect)
 {
     auto offscreenCanvas = offscreenSurface->GetCanvas();
     if (offscreenCanvas == nullptr) {
@@ -184,7 +194,9 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawOffscreen(
     Drawing::Brush brush;
     brush.SetShaderEffect(shader);
     brush.SetBlendMode(Drawing::BlendMode::SRC);
-    offscreenCanvas->DrawBackground(brush);
+    offscreenCanvas->AttachBrush(brush);
+    offscreenCanvas->DrawRect(paintedRect);
+    offscreenCanvas->DetachBrush();
     return offscreenSurface->GetImageSnapshot();
 }
 

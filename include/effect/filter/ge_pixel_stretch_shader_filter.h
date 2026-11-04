@@ -66,7 +66,8 @@ private:
         const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src, const Drawing::Rect& dst,
         Drawing::TileMode tileMode);
     std::shared_ptr<Drawing::Image> DrawOffscreen(const std::shared_ptr<Drawing::Surface>& offscreenSurface,
-        const std::shared_ptr<Drawing::Image>& image, Drawing::TileMode tileMode, const Drawing::Matrix& imageMat);
+        const std::shared_ptr<Drawing::Image>& image, Drawing::TileMode tileMode, const Drawing::Matrix& imageMat,
+        const Drawing::Rect& paintedRect);
 
     float left_ = 0.0f;
     float top_ = 0.0f;

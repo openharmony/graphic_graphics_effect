@@ -352,7 +352,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, TileModeMapping, TestSize.Level1)
 
 /**
  * @tc.name: PercentStretchPositive
- * @tc.desc: Percent stretch values are scaled by the source size.
+ * @tc.desc: Percent stretch values are scaled by the node size.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, PercentStretchPositive, TestSize.Level1)
@@ -364,11 +364,67 @@ HWTEST_F(GEPixelStretchShaderFilterTest, PercentStretchPositive, TestSize.Level1
     params.bottom = 0.1f;
     params.isPercent = true;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::CanvasInfo info;
+    info.geoWidth = imageWidth_;
+    info.geoHeight = imageHeight_;
+    info.tranX = dst_.GetLeft();
+    info.tranY = dst_.GetTop();
+    info.materialDst = Drawing::RectF(dst_.GetLeft(), dst_.GetTop(), dst_.GetRight(), dst_.GetBottom());
+    filter->SetShaderFilterCanvasinfo(info);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
     auto result = filter->OnProcessImage(canvas, image_, src_, dst_);
     EXPECT_NE(result, nullptr);
     EXPECT_EQ(result->GetWidth(), 80);
+}
+
+/**
+ * @tc.name: PercentStretchUsesNodeWidth
+ * @tc.desc: A negative percent stretch scales the content by the node width, so a clipped snapshot does not shrink the
+ *           band. The result matches the equivalent absolute stretch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, PercentStretchUsesNodeWidth, TestSize.Level1)
+{
+    constexpr int32_t width = 10;
+    constexpr int32_t height = 3;
+    constexpr float percent = -0.3f;
+    constexpr float nodeWidth = 20.0f;
+    constexpr float absolute = percent * nodeWidth; // -6: only the node width gives the same band
+    auto image =
+        MakeColumnStrip({ Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN, Drawing::Color::COLOR_WHITE,
+                            Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN,
+                            Drawing::Color::COLOR_WHITE, Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_RED,
+                            Drawing::Color::COLOR_GREEN },
+            height);
+    ASSERT_NE(image, nullptr);
+
+    Drawing::GEPixelStretchShaderFilterParams percentParams;
+    percentParams.right = percent;
+    percentParams.isPercent = true;
+    auto percentFilter = std::make_shared<GEPixelStretchShaderFilter>(percentParams);
+    Drawing::CanvasInfo info;
+    info.geoWidth = nodeWidth;
+    info.geoHeight = height;
+    percentFilter->SetShaderFilterCanvasinfo(info);
+    auto percentSurface = MakeRasterSurface(width, height);
+    PixelStretchTestCanvas percentCanvas(percentSurface.get());
+    Drawing::Rect src { 0.0f, 0.0f, width, height };
+    auto percentResult = percentFilter->OnProcessImage(percentCanvas, image, src, src);
+    ASSERT_NE(percentResult, nullptr);
+
+    Drawing::GEPixelStretchShaderFilterParams absoluteParams;
+    absoluteParams.right = absolute;
+    auto absoluteFilter = std::make_shared<GEPixelStretchShaderFilter>(absoluteParams);
+    auto absoluteSurface = MakeRasterSurface(width, height);
+    PixelStretchTestCanvas absoluteCanvas(absoluteSurface.get());
+    auto absoluteResult = absoluteFilter->OnProcessImage(absoluteCanvas, image, src, src);
+    ASSERT_NE(absoluteResult, nullptr);
+
+    auto percentPixels = ReadImagePixels(percentResult);
+    auto absolutePixels = ReadImagePixels(absoluteResult);
+    ASSERT_EQ(percentPixels.size(), absolutePixels.size());
+    EXPECT_EQ(percentPixels, absolutePixels);
 }
 
 /**
@@ -504,6 +560,10 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInPercent, TestSize.Level1)
     params.bottom = -0.1f;
     params.isPercent = true;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::CanvasInfo info;
+    info.geoWidth = imageWidth_;
+    info.geoHeight = imageHeight_;
+    filter->SetShaderFilterCanvasinfo(info);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
     auto result = filter->OnProcessImage(canvas, image_, src_, dst_);
@@ -657,9 +717,11 @@ HWTEST_F(GEPixelStretchShaderFilterTest, PositiveStretchRepeatsSecondToLastEdge,
     auto resultPixels = ReadImagePixels(result);
     ASSERT_EQ(resultPixels.size(), static_cast<size_t>(width + stretch) * height);
 
-    auto lastColumn = resultPixels[width + stretch - 1];
-    EXPECT_EQ(lastColumn, sourcePixels[width - 2]);
-    EXPECT_NE(lastColumn, sourcePixels[width - 1]);
+    auto lastPaintedColumn = resultPixels[width + stretch - 2];
+    EXPECT_EQ(lastPaintedColumn, sourcePixels[width - 2]);
+    EXPECT_NE(lastPaintedColumn, sourcePixels[width - 1]);
+    // The legacy drawable left the outermost column of the visible rect unpainted.
+    EXPECT_EQ(resultPixels[width + stretch - 1], 0u);
 }
 
 /**
@@ -692,71 +754,89 @@ HWTEST_F(GEPixelStretchShaderFilterTest, PositiveStretchDropsTrailingRow, TestSi
     ASSERT_EQ(resultPixels.size(), static_cast<size_t>(width) * (height + stretch));
 
     constexpr int32_t sampleColumn = 1;
-    auto lastRow = resultPixels[static_cast<size_t>(height + stretch - 1) * width + sampleColumn];
-    EXPECT_EQ(lastRow, sourcePixels[static_cast<size_t>(height - 2) * width + sampleColumn]);
-    EXPECT_NE(lastRow, sourcePixels[static_cast<size_t>(height - 1) * width + sampleColumn]);
+    auto lastPaintedRow = resultPixels[static_cast<size_t>(height + stretch - 2) * width + sampleColumn];
+    EXPECT_EQ(lastPaintedRow, sourcePixels[static_cast<size_t>(height - 2) * width + sampleColumn]);
+    EXPECT_NE(lastPaintedRow, sourcePixels[static_cast<size_t>(height - 1) * width + sampleColumn]);
+    // The legacy drawable left the outermost row of the visible rect unpainted.
+    EXPECT_EQ(resultPixels[static_cast<size_t>(height + stretch - 1) * width + sampleColumn], 0u);
 }
 
 /**
- * @tc.name: StretchInAlsoDropsTrailingEdge
- * @tc.desc: A negative stretch samples the cropped image too, so the clamped edge repeats the second to last column.
+ * @tc.name: StretchInLeavesOuterColumnUnpainted
+ * @tc.desc: A negative stretch also leaves the outermost column of the visible rect unpainted, and its content starts
+ * at the source origin.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, StretchInAlsoDropsTrailingEdge, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchInLeavesOuterColumnUnpainted, TestSize.Level1)
 {
     constexpr int32_t width = 4;
-    auto image = MakeColumnStrip({ Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN,
-        Drawing::Color::COLOR_WHITE, Drawing::Color::COLOR_BLACK }, 1);
+    constexpr int32_t height = 3;
+    auto image = MakeColumnStrip({ Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN, Drawing::Color::COLOR_WHITE,
+                                     Drawing::Color::COLOR_BLACK },
+        height);
     ASSERT_NE(image, nullptr);
-    auto sourcePixels = ReadImagePixels(image);
-    ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(width));
 
     Drawing::GEPixelStretchShaderFilterParams params;
     params.right = -1.0f;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    auto surface = MakeRasterSurface(width, 1);
+    auto surface = MakeRasterSurface(width, height);
     PixelStretchTestCanvas canvas(surface.get());
-    Drawing::Rect src { 0.0f, 0.0f, width, 1.0f };
+    Drawing::Rect src { 0.0f, 0.0f, width, height };
     auto result = filter->OnProcessImage(canvas, image, src, src);
     ASSERT_NE(result, nullptr);
+    ASSERT_EQ(result->GetWidth(), width);
     auto resultPixels = ReadImagePixels(result);
-    ASSERT_EQ(resultPixels.size(), static_cast<size_t>(width));
+    ASSERT_EQ(resultPixels.size(), static_cast<size_t>(width) * height);
 
-    EXPECT_EQ(resultPixels[width - 1], sourcePixels[width - 2]);
-    EXPECT_NE(resultPixels[width - 1], sourcePixels[width - 1]);
+    EXPECT_NE(resultPixels[0], 0u);
+    EXPECT_EQ(resultPixels[width - 1], 0u);
+    EXPECT_EQ(resultPixels[static_cast<size_t>(height - 1) * width + width - 1], 0u);
 }
 
 /**
- * @tc.name: FractionalOffsetRoundsToWholePixels
- * @tc.desc: The stretch offset is rounded, so a fractional left stretch does not shift the content half a pixel.
+ * @tc.name: ContentFollowsSnapshotOrigin
+ * @tc.desc: A positive stretch draws the snapshot at its captured origin inside the draw rect, so a clipped node keeps
+ *           its content at the same offset instead of shifting by the stretch amount.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, FractionalOffsetRoundsToWholePixels, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ContentFollowsSnapshotOrigin, TestSize.Level1)
 {
     constexpr int32_t width = 4;
-    constexpr int32_t dstWidth = 9;
-    auto image = MakeColumnStrip({ Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN,
-        Drawing::Color::COLOR_WHITE, Drawing::Color::COLOR_BLACK }, 1);
+    constexpr int32_t height = 3;
+    constexpr int32_t snapshotLeft = 4;
+    constexpr int32_t dstWidth = 10;
+    auto image = MakeColumnStrip({ Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN, Drawing::Color::COLOR_WHITE,
+                                     Drawing::Color::COLOR_BLACK },
+        height);
     ASSERT_NE(image, nullptr);
     auto sourcePixels = ReadImagePixels(image);
-    ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(width));
+    ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(width) * height);
 
     Drawing::GEPixelStretchShaderFilterParams params;
-    params.left = 2.6f;
-    params.right = 2.4f;
+    params.left = snapshotLeft;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    auto surface = MakeRasterSurface(dstWidth, 1);
+    Drawing::CanvasInfo info;
+    info.geoWidth = width;
+    info.geoHeight = height;
+    info.tranX = snapshotLeft;
+    info.materialDst = Drawing::RectF(0.0f, 0.0f, dstWidth, height);
+    filter->SetShaderFilterCanvasinfo(info);
+
+    auto surface = MakeRasterSurface(dstWidth, height);
     PixelStretchTestCanvas canvas(surface.get());
-    Drawing::Rect src { 0.0f, 0.0f, width, 1.0f };
-    Drawing::Rect dst { 0.0f, 0.0f, dstWidth, 1.0f };
+    Drawing::Rect src { 0.0f, 0.0f, width, height };
+    Drawing::Rect dst { 0.0f, 0.0f, dstWidth, height };
     auto result = filter->OnProcessImage(canvas, image, src, dst);
     ASSERT_NE(result, nullptr);
+    ASSERT_EQ(result->GetWidth(), dstWidth);
     auto resultPixels = ReadImagePixels(result);
-    ASSERT_EQ(resultPixels.size(), static_cast<size_t>(dstWidth));
+    ASSERT_EQ(resultPixels.size(), static_cast<size_t>(dstWidth) * height);
 
-    // The offset rounds to 3, so the fourth pixel samples the first source pixel exactly.
-    EXPECT_EQ(resultPixels[3], sourcePixels[0]);
-    EXPECT_NE(resultPixels[3], sourcePixels[1]);
+    // The band in front of the snapshot repeats its first column, and the content starts at the snapshot origin.
+    EXPECT_EQ(resultPixels[0], sourcePixels[0]);
+    EXPECT_EQ(resultPixels[snapshotLeft], sourcePixels[0]);
+    EXPECT_EQ(resultPixels[snapshotLeft + 1], sourcePixels[1]);
+    EXPECT_EQ(resultPixels[dstWidth - 1], 0u);
 }
 
 /**
