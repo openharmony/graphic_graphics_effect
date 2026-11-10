@@ -59,12 +59,10 @@ private:
         const std::shared_ptr<Drawing::Image>& image);
     // Positive stretch: render into dst-sized offscreen and extend edges.
     std::shared_ptr<Drawing::Image> DrawStretchOut(Drawing::Surface* surface,
-        const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src,
-        const Drawing::Rect& dst, Drawing::TileMode tileMode);
+        const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& dst, Drawing::TileMode tileMode);
     // Negative stretch: scale into src-sized offscreen and fill edges by TileMode.
     std::shared_ptr<Drawing::Image> DrawStretchIn(Drawing::Surface* surface,
-        const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src, const Drawing::Rect& dst,
-        Drawing::TileMode tileMode);
+        const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src, Drawing::TileMode tileMode);
     std::shared_ptr<Drawing::Image> DrawOffscreen(const std::shared_ptr<Drawing::Surface>& offscreenSurface,
         const std::shared_ptr<Drawing::Image>& image, Drawing::TileMode tileMode, const Drawing::Matrix& imageMat,
         const Drawing::Rect& paintedRect);

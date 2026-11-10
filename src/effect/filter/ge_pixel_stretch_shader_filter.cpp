@@ -118,31 +118,28 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
 
     auto tileMode = ToDrawingTileMode(tileMode_);
     if (isStretchOut) {
-        return DrawStretchOut(surface, image, src, dst, tileMode);
+        return DrawStretchOut(surface, image, dst, tileMode);
     }
-    return DrawStretchIn(surface, image, src, dst, tileMode);
+    return DrawStretchIn(surface, image, src, tileMode);
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::CropTrailingEdge(
     Drawing::Surface* surface, const std::shared_ptr<Drawing::Image>& image)
 {
-    // The legacy drawable treated the snapshot's right and bottom edges as inclusive, so the last row and column never
-    // reached the shader; crop the same pixel to keep the stretched band colors identical.
-    constexpr int32_t droppedEdge = 1;
+    // Legacy clipped the snapshot by one pixel on the trailing edges; keep the -1s below in sync.
     int32_t width = image->GetWidth();
     int32_t height = image->GetHeight();
-    auto croppedSurface = surface->MakeSurface(width - droppedEdge, height - droppedEdge);
+    auto croppedSurface = surface->MakeSurface(width - 1, height - 1);
     if (croppedSurface == nullptr) {
         return image;
     }
     Drawing::Matrix identity;
     return DrawOffscreen(croppedSurface, image, Drawing::TileMode::CLAMP, identity,
-        Drawing::Rect(0.0f, 0.0f, width - droppedEdge, height - droppedEdge));
+        Drawing::Rect(0.0f, 0.0f, width - 1, height - 1));
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(Drawing::Surface* surface,
-    const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src, const Drawing::Rect& dst,
-    Drawing::TileMode tileMode)
+    const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& dst, Drawing::TileMode tileMode)
 {
     int32_t width = static_cast<int32_t>(std::ceil(dst.GetWidth()));
     int32_t height = static_cast<int32_t>(std::ceil(dst.GetHeight()));
@@ -164,7 +161,7 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(Drawi
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
     Drawing::Surface* surface, const std::shared_ptr<Drawing::Image>& image,
-    const Drawing::Rect& src, const Drawing::Rect& dst, Drawing::TileMode tileMode)
+    const Drawing::Rect& src, Drawing::TileMode tileMode)
 {
     // The legacy drawable's bounds lost their last row and column, and the scale ratio used that shrunk size.
     float paintedW = src.GetWidth() - 1.0f;
