@@ -80,6 +80,13 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
     if (stretchType == StretchType::INVALID) {
         return image;
     }
+
+    // Legacy parity: the legacy drawable only accepted right-angle canvases and its 90 degree branch is unreliable, so
+    // a rotated or skewed node keeps the unstretched image. Missing geometry means the matrix is unknown as well.
+    if (!GE_EQ(canvasInfo_.mat.Get(Drawing::Matrix::SKEW_Y), 0.0f) ||
+        GE_LE(canvasInfo_.geoWidth, 0.0f) || GE_LE(canvasInfo_.geoHeight, 0.0f)) {
+        return image;
+    }
     bool isStretchOut = stretchType == StretchType::POSITIVE;
 
     auto surface = canvas.GetSurface();
