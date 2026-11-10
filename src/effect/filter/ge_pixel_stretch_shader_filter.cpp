@@ -26,7 +26,8 @@ GEPixelStretchShaderFilter::GEPixelStretchShaderFilter(const Drawing::GEPixelStr
     : left_(params.left), top_(params.top), right_(params.right), bottom_(params.bottom), tileMode_(params.tileMode),
       isPercent_(params.isPercent)
 {
-    if (std::isinf(left_) || std::isinf(top_) || std::isinf(right_) || std::isinf(bottom_)) {
+    // Non-finite values disable the stretch, same as the legacy path.
+    if (!std::isfinite(left_) || !std::isfinite(top_) || !std::isfinite(right_) || !std::isfinite(bottom_)) {
         left_ = top_ = right_ = bottom_ = 0.0f;
     }
 }

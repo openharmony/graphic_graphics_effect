@@ -14,6 +14,7 @@
  */
 
 #include <cstdint>
+#include <limits>
 #include <gtest/gtest.h>
 #include <vector>
 
@@ -1053,6 +1054,46 @@ HWTEST_F(GEPixelStretchShaderFilterTest, MissingGeometrySkipsStretch, TestSize.L
     PixelStretchTestCanvas canvas(surface.get());
     Drawing::Rect dst { 0.0f, 0.0f, 54.0f, 50.0f };
     EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst), image_);
+}
+
+/**
+ * @tc.name: NaNParamsSkipStretch
+ * @tc.desc: A NaN stretch factor disables the filter instead of feeding a NaN matrix into the shader.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, NaNParamsSkipStretch, TestSize.Level1)
+{
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = std::numeric_limits<float>::quiet_NaN();
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::CanvasInfo info;
+    info.geoWidth = imageWidth_;
+    info.geoHeight = imageHeight_;
+    filter->SetShaderFilterCanvasinfo(info);
+
+    auto surface = MakeRasterSurface(80, 80);
+    PixelStretchTestCanvas canvas(surface.get());
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
+}
+
+/**
+ * @tc.name: InfiniteParamsSkipStretch
+ * @tc.desc: An infinite stretch factor disables the filter instead of feeding an infinite matrix into the shader.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, InfiniteParamsSkipStretch, TestSize.Level1)
+{
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = std::numeric_limits<float>::infinity();
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::CanvasInfo info;
+    info.geoWidth = imageWidth_;
+    info.geoHeight = imageHeight_;
+    filter->SetShaderFilterCanvasinfo(info);
+
+    auto surface = MakeRasterSurface(80, 80);
+    PixelStretchTestCanvas canvas(surface.get());
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
 }
 
 /**
