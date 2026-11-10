@@ -794,6 +794,49 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInLeavesOuterColumnUnpainted, Te
 }
 
 /**
+ * @tc.name: NearestSamplingRepeatsWholeColumns
+ * @tc.desc: A negative stretch under NEAREST sampling keeps whole source columns, so the alternating strip collapses
+ *           into runs of identical pixels instead of blended greys.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, NearestSamplingRepeatsWholeColumns, TestSize.Level1)
+{
+    constexpr int32_t width = 8;
+    constexpr int32_t height = 3;
+    auto image = MakeColumnStrip({ Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_WHITE,
+                                     Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_WHITE,
+                                     Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_WHITE,
+                                     Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_WHITE },
+        height);
+    ASSERT_NE(image, nullptr);
+    auto sourcePixels = ReadImagePixels(image);
+    ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(width) * height);
+
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = -4.0f;
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::CanvasInfo info;
+    info.geoWidth = width;
+    info.geoHeight = height;
+    filter->SetShaderFilterCanvasinfo(info);
+
+    auto surface = MakeRasterSurface(width, height);
+    PixelStretchTestCanvas canvas(surface.get());
+    Drawing::Rect src { 0.0f, 0.0f, width, height };
+    auto result = filter->OnProcessImage(canvas, image, src, src);
+    ASSERT_NE(result, nullptr);
+    ASSERT_EQ(result->GetWidth(), width);
+    auto resultPixels = ReadImagePixels(result);
+    ASSERT_EQ(resultPixels.size(), static_cast<size_t>(width) * height);
+
+    // Src 8 columns, painted width 7, right -4: 7 * 3 / 7 leaves three whole columns, so the black columns are dropped.
+    EXPECT_EQ(resultPixels[0], sourcePixels[1]);
+    EXPECT_EQ(resultPixels[1], sourcePixels[1]);
+    EXPECT_EQ(resultPixels[2], sourcePixels[1]);
+    EXPECT_EQ(resultPixels[3], sourcePixels[0]);
+}
+
+/**
  * @tc.name: ContentFollowsSnapshotOrigin
  * @tc.desc: A positive stretch draws the snapshot at its captured origin inside the draw rect, so a clipped node keeps
  *           its content at the same offset instead of shifting by the stretch amount.

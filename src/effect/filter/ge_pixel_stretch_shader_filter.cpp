@@ -189,7 +189,8 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawOffscreen(
     if (offscreenCanvas == nullptr) {
         return image;
     }
-    Drawing::SamplingOptions samplingOptions(Drawing::FilterMode::LINEAR);
+    // Legacy parity: the legacy drawable used the default sampling options (NEAREST).
+    Drawing::SamplingOptions samplingOptions;
     auto shader = Drawing::ShaderEffect::CreateImageShader(*image, tileMode, tileMode, samplingOptions, imageMat);
     Drawing::Brush brush;
     brush.SetShaderEffect(shader);
