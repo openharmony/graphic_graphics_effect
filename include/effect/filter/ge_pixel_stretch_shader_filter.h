@@ -66,6 +66,9 @@ private:
     std::shared_ptr<Drawing::Image> DrawOffscreen(const std::shared_ptr<Drawing::Surface>& offscreenSurface,
         const std::shared_ptr<Drawing::Image>& image, Drawing::TileMode tileMode, const Drawing::Matrix& imageMat,
         const Drawing::Rect& paintedRect);
+    // Early-out paths still have to hand back a dst-sized image, otherwise the caller upscales the snapshot.
+    std::shared_ptr<Drawing::Image> EnsureDstSizedImage(Drawing::Canvas& canvas,
+        const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& dst);
 
     float left_ = 0.0f;
     float top_ = 0.0f;

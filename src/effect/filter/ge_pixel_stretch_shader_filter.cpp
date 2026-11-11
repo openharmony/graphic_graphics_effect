@@ -82,27 +82,17 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
         return image;
     }
 
-    // Legacy parity: the legacy drawable only accepted right-angle canvases and its 90 degree branch is unreliable, so
-    // a rotated or skewed node keeps the unstretched image. Missing geometry means the matrix is unknown as well.
+    // Legacy parity: only right-angle canvases are stretched; missing geometry means an unknown transform, and a
+    // snapshot with a single row or column has nothing to stretch. All of them still owe the caller a dst-sized image.
     if (!GE_EQ(canvasInfo_.mat.Get(Drawing::Matrix::SKEW_Y), 0.0f) ||
-        GE_LE(canvasInfo_.geoWidth, 0.0f) || GE_LE(canvasInfo_.geoHeight, 0.0f)) {
-        return image;
+        GE_LE(canvasInfo_.geoWidth, 0.0f) || GE_LE(canvasInfo_.geoHeight, 0.0f) ||
+        image->GetWidth() <= 1 || image->GetHeight() <= 1) {
+        return EnsureDstSizedImage(canvas, image, dst);
     }
-    bool isStretchOut = stretchType == StretchType::POSITIVE;
 
     auto surface = canvas.GetSurface();
-    if (surface == nullptr) {
-        LOGE("GEPixelStretchShaderFilter::OnProcessImage surface null");
-        return image;
-    }
-
-    if (GE_LE(dst.GetWidth(), 0.0f) || GE_LE(dst.GetHeight(), 0.0f)) {
-        LOGE("GEPixelStretchShaderFilter::OnProcessImage invalid dst");
-        return image;
-    }
-
-    // The legacy drawable shrank the snapshot by one pixel and skipped the stretch when that left an empty rect.
-    if (image->GetWidth() <= 1 || image->GetHeight() <= 1) {
+    if (surface == nullptr || GE_LE(dst.GetWidth(), 0.0f) || GE_LE(dst.GetHeight(), 0.0f)) {
+        LOGE("GEPixelStretchShaderFilter::OnProcessImage canvas or dst invalid");
         return image;
     }
 
@@ -117,10 +107,30 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
     }
 
     auto tileMode = ToDrawingTileMode(tileMode_);
-    if (isStretchOut) {
-        return DrawStretchOut(surface, image, dst, tileMode);
+    return stretchType == StretchType::POSITIVE ? DrawStretchOut(surface, image, dst, tileMode)
+                                                : DrawStretchIn(surface, image, src, tileMode);
+}
+
+std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::EnsureDstSizedImage(Drawing::Canvas& canvas,
+    const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& dst)
+{
+    const int32_t dstWidth = static_cast<int32_t>(std::ceil(dst.GetWidth()));
+    const int32_t dstHeight = static_cast<int32_t>(std::ceil(dst.GetHeight()));
+    auto surface = canvas.GetSurface();
+    if (surface == nullptr || dstWidth <= 0 || dstHeight <= 0 ||
+        (dstWidth == image->GetWidth() && dstHeight == image->GetHeight())) {
+        return image;
     }
-    return DrawStretchIn(surface, image, src, tileMode);
+    auto dstSurface = surface->MakeSurface(dstWidth, dstHeight);
+    if (dstSurface == nullptr) {
+        return image;
+    }
+    Drawing::Matrix imageMat;
+    imageMat.Translate(canvasInfo_.tranX - canvasInfo_.materialDst.GetLeft(),
+        canvasInfo_.tranY - canvasInfo_.materialDst.GetTop());
+    // DECAL keeps the area outside the snapshot transparent so the neighbours are not covered.
+    return DrawOffscreen(dstSurface, image, Drawing::TileMode::DECAL, imageMat,
+        Drawing::Rect(0.0f, 0.0f, static_cast<float>(dstWidth), static_cast<float>(dstHeight)));
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::CropTrailingEdge(

@@ -969,7 +969,8 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ContentFollowsSnapshotOrigin, TestSize.
 
 /**
  * @tc.name: SingleColumnImageSkipsStretch
- * @tc.desc: A one-pixel-wide image is left untouched because the legacy snapshot lost its only column.
+ * @tc.desc: A one-pixel-wide image has nothing to stretch; the result keeps the dst size and the snapshot stays in
+ *           place so the neighbouring content is not covered.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, SingleColumnImageSkipsStretch, TestSize.Level1)
@@ -989,12 +990,23 @@ HWTEST_F(GEPixelStretchShaderFilterTest, SingleColumnImageSkipsStretch, TestSize
     PixelStretchTestCanvas canvas(surface.get());
     Drawing::Rect src { 0.0f, 0.0f, 1.0f, 5.0f };
     Drawing::Rect dst { 0.0f, 0.0f, 3.0f, 5.0f };
-    EXPECT_EQ(filter->OnProcessImage(canvas, image, src, dst), image);
+    auto result = filter->OnProcessImage(canvas, image, src, dst);
+    ASSERT_NE(result, nullptr);
+    // The caller draws the whole result into dst, so the bail-out still has to be dst-sized.
+    EXPECT_EQ(result->GetWidth(), 3);
+    EXPECT_EQ(result->GetHeight(), 5);
+    auto pixels = ReadImagePixels(result);
+    auto sourcePixels = ReadImagePixels(image);
+    ASSERT_EQ(pixels.size(), static_cast<size_t>(3) * 5);
+    EXPECT_EQ(pixels[0], sourcePixels[0]);
+    EXPECT_EQ(pixels[1], 0u);
+    EXPECT_EQ(pixels[2], 0u);
 }
 
 /**
  * @tc.name: SingleRowImageSkipsStretch
- * @tc.desc: A one-pixel-high image is left untouched because the legacy snapshot lost its only row.
+ * @tc.desc: A one-pixel-high image has nothing to stretch; the result keeps the dst size and the snapshot stays in
+ *           place so the neighbouring content is not covered.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, SingleRowImageSkipsStretch, TestSize.Level1)
@@ -1014,7 +1026,17 @@ HWTEST_F(GEPixelStretchShaderFilterTest, SingleRowImageSkipsStretch, TestSize.Le
     PixelStretchTestCanvas canvas(surface.get());
     Drawing::Rect src { 0.0f, 0.0f, 5.0f, 1.0f };
     Drawing::Rect dst { 0.0f, 0.0f, 5.0f, 3.0f };
-    EXPECT_EQ(filter->OnProcessImage(canvas, image, src, dst), image);
+    auto result = filter->OnProcessImage(canvas, image, src, dst);
+    ASSERT_NE(result, nullptr);
+    EXPECT_EQ(result->GetWidth(), 5);
+    EXPECT_EQ(result->GetHeight(), 3);
+    auto pixels = ReadImagePixels(result);
+    auto sourcePixels = ReadImagePixels(image);
+    ASSERT_EQ(pixels.size(), static_cast<size_t>(5) * 3);
+    EXPECT_EQ(pixels[0], sourcePixels[0]);
+    EXPECT_EQ(pixels[4], sourcePixels[4]);
+    EXPECT_EQ(pixels[5], 0u);
+    EXPECT_EQ(pixels[9], 0u);
 }
 
 /**
@@ -1036,7 +1058,20 @@ HWTEST_F(GEPixelStretchShaderFilterTest, RotatedCanvasSkipsStretch, TestSize.Lev
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
     Drawing::Rect dst { 0.0f, 0.0f, 60.0f, 60.0f };
-    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst), image_);
+    auto result = filter->OnProcessImage(canvas, image_, src_, dst);
+    ASSERT_NE(result, nullptr);
+    // The component that applies the filter draws the result into dst, so the bail-out still has to be dst-sized.
+    EXPECT_EQ(result->GetWidth(), static_cast<int32_t>(dst.GetWidth()));
+    EXPECT_EQ(result->GetHeight(), static_cast<int32_t>(dst.GetHeight()));
+    // The snapshot keeps its own size and stays where it was captured; the rest of dst stays empty so that the
+    // neighbouring content is not covered by a smeared copy of the snapshot.
+    auto pixels = ReadImagePixels(result);
+    auto sourcePixels = ReadImagePixels(image_);
+    ASSERT_EQ(pixels.size(), static_cast<size_t>(60) * 60);
+    ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(50) * 50);
+    EXPECT_EQ(pixels[5 * 60 + 5], sourcePixels[5 * 50 + 5]);
+    EXPECT_EQ(pixels[48 * 60 + 48], sourcePixels[48 * 50 + 48]);
+    EXPECT_EQ(pixels[55 * 60 + 55], 0u);
 }
 
 /**
@@ -1053,7 +1088,10 @@ HWTEST_F(GEPixelStretchShaderFilterTest, MissingGeometrySkipsStretch, TestSize.L
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
     Drawing::Rect dst { 0.0f, 0.0f, 54.0f, 50.0f };
-    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst), image_);
+    auto result = filter->OnProcessImage(canvas, image_, src_, dst);
+    ASSERT_NE(result, nullptr);
+    EXPECT_EQ(result->GetWidth(), static_cast<int32_t>(dst.GetWidth()));
+    EXPECT_EQ(result->GetHeight(), static_cast<int32_t>(dst.GetHeight()));
 }
 
 /**
@@ -1113,7 +1151,10 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ZeroGeometryHeightSkipsStretch, TestSiz
 
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
-    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
+    auto result = filter->OnProcessImage(canvas, image_, src_, dst_);
+    ASSERT_NE(result, nullptr);
+    EXPECT_EQ(result->GetWidth(), static_cast<int32_t>(dst_.GetWidth()));
+    EXPECT_EQ(result->GetHeight(), static_cast<int32_t>(dst_.GetHeight()));
 }
 
 } // namespace Rosen
