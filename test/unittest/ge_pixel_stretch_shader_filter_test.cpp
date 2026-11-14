@@ -757,12 +757,11 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInOffscreenCreateFailureReturnsO
 }
 
 /**
- * @tc.name: PositiveStretchRepeatsSecondToLastEdge
- * @tc.desc: The stretched band repeats the second to last row and column of the source, keeping the rendering of the
- *           legacy pixel stretch drawable unchanged.
+ * @tc.name: PositiveStretchRepeatsTrailingEdge
+ * @tc.desc: The stretched band repeats the trailing column of the snapshot and the whole draw rect is painted.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, PositiveStretchRepeatsSecondToLastEdge, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, PositiveStretchRepeatsTrailingEdge, TestSize.Level1)
 {
     constexpr int32_t width = 4;
     constexpr int32_t height = 4;
@@ -790,19 +789,18 @@ HWTEST_F(GEPixelStretchShaderFilterTest, PositiveStretchRepeatsSecondToLastEdge,
     auto resultPixels = ReadImagePixels(result);
     ASSERT_EQ(resultPixels.size(), static_cast<size_t>(width + stretch) * height);
 
-    auto lastPaintedColumn = resultPixels[width + stretch - 2];
-    EXPECT_EQ(lastPaintedColumn, sourcePixels[width - 2]);
-    EXPECT_NE(lastPaintedColumn, sourcePixels[width - 1]);
-    // The legacy drawable left the outermost column of the visible rect unpainted.
-    EXPECT_EQ(resultPixels[width + stretch - 1], 0u);
+    // The snapshot handed to the filter is already one pixel smaller, so the band repeats its trailing column and the
+    // whole draw rect is painted.
+    EXPECT_EQ(resultPixels[width + stretch - 1], sourcePixels[width - 1]);
+    EXPECT_EQ(resultPixels[width + stretch - 2], sourcePixels[width - 1]);
 }
 
 /**
- * @tc.name: PositiveStretchDropsTrailingRow
- * @tc.desc: A bottom stretch repeats the second to last row, so the last source row never reaches the shader.
+ * @tc.name: PositiveStretchRepeatsTrailingRow
+ * @tc.desc: A bottom stretch repeats the trailing row of the snapshot and the whole draw rect is painted.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, PositiveStretchDropsTrailingRow, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, PositiveStretchRepeatsTrailingRow, TestSize.Level1)
 {
     constexpr int32_t width = 4;
     constexpr int32_t height = 4;
@@ -831,20 +829,19 @@ HWTEST_F(GEPixelStretchShaderFilterTest, PositiveStretchDropsTrailingRow, TestSi
     ASSERT_EQ(resultPixels.size(), static_cast<size_t>(width) * (height + stretch));
 
     constexpr int32_t sampleColumn = 1;
-    auto lastPaintedRow = resultPixels[static_cast<size_t>(height + stretch - 2) * width + sampleColumn];
-    EXPECT_EQ(lastPaintedRow, sourcePixels[static_cast<size_t>(height - 2) * width + sampleColumn]);
-    EXPECT_NE(lastPaintedRow, sourcePixels[static_cast<size_t>(height - 1) * width + sampleColumn]);
-    // The legacy drawable left the outermost row of the visible rect unpainted.
-    EXPECT_EQ(resultPixels[static_cast<size_t>(height + stretch - 1) * width + sampleColumn], 0u);
+    EXPECT_EQ(resultPixels[static_cast<size_t>(height + stretch - 1) * width + sampleColumn],
+        sourcePixels[static_cast<size_t>(height - 1) * width + sampleColumn]);
+    EXPECT_EQ(resultPixels[static_cast<size_t>(height + stretch - 2) * width + sampleColumn],
+        sourcePixels[static_cast<size_t>(height - 1) * width + sampleColumn]);
 }
 
 /**
- * @tc.name: StretchInLeavesOuterColumnUnpainted
- * @tc.desc: A negative stretch also leaves the outermost column of the visible rect unpainted, and its content starts
- * at the source origin.
+ * @tc.name: StretchInCoversWholeSnapshot
+ * @tc.desc: A negative stretch paints the whole output; the snapshot is already one pixel smaller and its content
+ * starts at the source origin.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, StretchInLeavesOuterColumnUnpainted, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchInCoversWholeSnapshot, TestSize.Level1)
 {
     constexpr int32_t width = 4;
     constexpr int32_t height = 3;
@@ -870,8 +867,8 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInLeavesOuterColumnUnpainted, Te
     ASSERT_EQ(resultPixels.size(), static_cast<size_t>(width) * height);
 
     EXPECT_NE(resultPixels[0], 0u);
-    EXPECT_EQ(resultPixels[width - 1], 0u);
-    EXPECT_EQ(resultPixels[static_cast<size_t>(height - 1) * width + width - 1], 0u);
+    EXPECT_NE(resultPixels[width - 1], 0u);
+    EXPECT_NE(resultPixels[static_cast<size_t>(height - 1) * width + width - 1], 0u);
 }
 
 /**
@@ -964,7 +961,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ContentFollowsSnapshotOrigin, TestSize.
     EXPECT_EQ(resultPixels[0], sourcePixels[0]);
     EXPECT_EQ(resultPixels[snapshotLeft], sourcePixels[0]);
     EXPECT_EQ(resultPixels[snapshotLeft + 1], sourcePixels[1]);
-    EXPECT_EQ(resultPixels[dstWidth - 1], 0u);
+    EXPECT_EQ(resultPixels[dstWidth - 1], sourcePixels[width - 1]);
 }
 
 /**
