@@ -133,21 +133,6 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::EnsureDstSizedImage(
         Drawing::Rect(0.0f, 0.0f, static_cast<float>(dstWidth), static_cast<float>(dstHeight)));
 }
 
-std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::CropTrailingEdge(
-    Drawing::Surface* surface, const std::shared_ptr<Drawing::Image>& image)
-{
-    // Legacy clipped the snapshot by one pixel on the trailing edges; keep the -1s below in sync.
-    int32_t width = image->GetWidth();
-    int32_t height = image->GetHeight();
-    auto croppedSurface = surface->MakeSurface(width - 1, height - 1);
-    if (croppedSurface == nullptr) {
-        return image;
-    }
-    Drawing::Matrix identity;
-    return DrawOffscreen(croppedSurface, image, Drawing::TileMode::CLAMP, identity,
-        Drawing::Rect(0.0f, 0.0f, width - 1, height - 1));
-}
-
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(Drawing::Surface* surface,
     const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& dst, Drawing::TileMode tileMode)
 {
@@ -162,20 +147,18 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(Drawi
     Drawing::Matrix imageMat;
     imageMat.Translate(
         canvasInfo_.tranX - canvasInfo_.materialDst.GetLeft(), canvasInfo_.tranY - canvasInfo_.materialDst.GetTop());
-    // Legacy parity: the original drawable sampled the content without its last row and column, and left the
-    // outermost row and column of the visible rect unpainted.
-    auto sourceImage = CropTrailingEdge(surface, image);
+    // The snapshot already lost its last row and column (2D shrinks it), so it maps one-to-one onto the draw rect.
     return DrawOffscreen(
-        offscreenSurface, sourceImage, tileMode, imageMat, Drawing::Rect(0.0f, 0.0f, width - 1, height - 1));
+        offscreenSurface, image, tileMode, imageMat, Drawing::Rect(0.0f, 0.0f, width, height));
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
     Drawing::Surface* surface, const std::shared_ptr<Drawing::Image>& image,
     const Drawing::Rect& src, Drawing::TileMode tileMode)
 {
-    // The legacy drawable's bounds lost their last row and column, and the scale ratio used that shrunk size.
-    float paintedW = src.GetWidth() - 1.0f;
-    float paintedH = src.GetHeight() - 1.0f;
+    // The snapshot already lost its last row and column, and the scale ratio uses that shrunk size.
+    float paintedW = src.GetWidth();
+    float paintedH = src.GetHeight();
     float scaledW = paintedW + left_ + right_;
     float scaledH = paintedH + top_ + bottom_;
     if (GE_LE(scaledW, 0.0f) || GE_LE(scaledH, 0.0f)) {
@@ -191,9 +174,8 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
     }
     Drawing::Matrix imageMat;
     imageMat.SetScaleTranslate(scaleX, scaleY, -left_, -top_);
-    auto sourceImage = CropTrailingEdge(surface, image);
     return DrawOffscreen(
-        offscreenSurface, sourceImage, tileMode, imageMat, Drawing::Rect(0.0f, 0.0f, width - 1, height - 1));
+        offscreenSurface, image, tileMode, imageMat, Drawing::Rect(0.0f, 0.0f, width, height));
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawOffscreen(
