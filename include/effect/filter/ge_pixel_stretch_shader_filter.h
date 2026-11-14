@@ -54,7 +54,6 @@ private:
     // Invalid stretch (all zero or mixed signs): return input unchanged.
     StretchType GetStretchType() const;
     Drawing::TileMode ToDrawingTileMode(int32_t tileMode) const;
-    // Legacy parity: the original drawable sampled the node content without its last row and column.
     // Positive stretch: render into dst-sized offscreen and extend edges.
     std::shared_ptr<Drawing::Image> DrawStretchOut(Drawing::Surface* surface,
         const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& dst, Drawing::TileMode tileMode);
