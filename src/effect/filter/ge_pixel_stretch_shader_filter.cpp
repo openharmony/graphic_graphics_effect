@@ -82,9 +82,12 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
         return image;
     }
 
-    // Legacy parity: only right-angle canvases are stretched; missing geometry means an unknown transform, and a
-    // snapshot with a single row or column has nothing to stretch. All of them still owe the caller a dst-sized image.
-    if (!GE_EQ(canvasInfo_.mat.Get(Drawing::Matrix::SKEW_Y), 0.0f) ||
+    // Right-angle rotations (0/90/180/270) keep the snapshot axes on the screen axes, so the stretch stays valid.
+    // Any other angle would need a resample back into the node axes, and missing geometry or a single-row/column
+    // snapshot leaves nothing to stretch. All of them still owe the caller a dst-sized image.
+    const auto skewY = canvasInfo_.mat.Get(Drawing::Matrix::SKEW_Y);
+    const bool nonRightAngle = !GE_EQ(skewY, 0.0f) && !GE_EQ(skewY, 1.0f) && !GE_EQ(skewY, -1.0f);
+    if (nonRightAngle ||
         GE_LE(canvasInfo_.geoWidth, 0.0f) || GE_LE(canvasInfo_.geoHeight, 0.0f) ||
         image->GetWidth() <= 1 || image->GetHeight() <= 1) {
         return EnsureDstSizedImage(canvas, image, dst);
