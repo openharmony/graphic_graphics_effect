@@ -907,11 +907,14 @@ HWTEST_F(GEPixelStretchShaderFilterTest, NearestSamplingRepeatsWholeColumns, Tes
     auto resultPixels = ReadImagePixels(result);
     ASSERT_EQ(resultPixels.size(), static_cast<size_t>(width) * height);
 
-    // Src 8 columns, painted width 7, right -4: 7 * 3 / 7 leaves three whole columns, so the black columns are dropped.
-    EXPECT_EQ(resultPixels[0], sourcePixels[1]);
-    EXPECT_EQ(resultPixels[1], sourcePixels[1]);
-    EXPECT_EQ(resultPixels[2], sourcePixels[1]);
-    EXPECT_EQ(resultPixels[3], sourcePixels[0]);
+    // Src 8 columns, painted width 8, right -4: the content shrinks to half, so every second source column survives
+    // and the trailing columns are clamped to the last source column.
+    EXPECT_EQ(resultPixels[0], sourcePixels[0]);
+    EXPECT_EQ(resultPixels[1], sourcePixels[2]);
+    EXPECT_EQ(resultPixels[2], sourcePixels[4]);
+    EXPECT_EQ(resultPixels[3], sourcePixels[6]);
+    EXPECT_EQ(resultPixels[4], sourcePixels[7]);
+    EXPECT_EQ(resultPixels[7], sourcePixels[7]);
     // NEAREST never blends, so every pixel is either one of the source colours or the unpainted trailing column.
     for (auto pixel : resultPixels) {
         EXPECT_TRUE(pixel == 0u || pixel == Drawing::Color::COLOR_BLACK || pixel == Drawing::Color::COLOR_WHITE);
