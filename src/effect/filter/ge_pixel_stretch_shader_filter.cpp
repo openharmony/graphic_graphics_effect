@@ -110,16 +110,16 @@ void GEPixelStretchShaderFilter::DeviceBands::AddBand(float amount, float direct
 {
     // A band keeps its signed amount (negative still means shrink); only the screen side it belongs to changes, and
     // that side gets the amount multiplied by the matching axis length.
-    if (std::abs(directionX) >= std::abs(directionY)) {
+    if (GE_GE(std::abs(directionX), std::abs(directionY))) {
         const float axisLength = std::abs(directionX);
-        if (directionX > 0.0f) {
+        if (GE_GNE(directionX, 0.0f)) {
             right += amount * axisLength;
         } else {
             left += amount * axisLength;
         }
     } else {
         const float axisLength = std::abs(directionY);
-        if (directionY > 0.0f) {
+        if (GE_GNE(directionY, 0.0f)) {
             bottom += amount * axisLength;
         } else {
             top += amount * axisLength;

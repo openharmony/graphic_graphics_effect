@@ -1246,5 +1246,84 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsBandsToRotatedAxis, TestSi
     EXPECT_EQ(at(75), Drawing::Color::COLOR_BLACK);
 }
 
+/**
+ * @tc.name: StretchInMapsRightBandOnMirroredCanvas
+ * @tc.desc: A horizontally mirrored node puts the local right band on the device left side.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsRightBandOnMirroredCanvas, TestSize.Level1)
+{
+    constexpr int32_t width = 80;
+    constexpr int32_t height = 20;
+    std::vector<uint32_t> colors;
+    colors.push_back(Drawing::Color::COLOR_BLACK);
+    colors.insert(colors.end(), 39, Drawing::Color::COLOR_RED);
+    colors.insert(colors.end(), 40, Drawing::Color::COLOR_GREEN);
+    auto image = MakeColumnStrip(colors, height);
+    ASSERT_NE(image, nullptr);
+
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = -10.0f; // -10.0f: right band, which the mirror moves to the device left
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::CanvasInfo info;
+    info.geoWidth = width;
+    info.geoHeight = height;
+    info.mat.SetScaleTranslate(-1.0f, 1.0f, 0.0f, 0.0f); // horizontal mirror
+    filter->SetShaderFilterCanvasinfo(info);
+
+    auto surface = MakeRasterSurface(width, height);
+    PixelStretchTestCanvas canvas(surface.get());
+    Drawing::Rect src { 0.0f, 0.0f, width, height };
+    auto result = filter->OnProcessImage(canvas, image, src, src);
+    ASSERT_NE(result, nullptr);
+    auto pixels = ReadImagePixels(result);
+    ASSERT_EQ(pixels.size(), static_cast<size_t>(width) * height);
+
+    constexpr int32_t sampleRow = 5;
+    // The overflow lands on the device left, so the first ten columns repeat the trailing column of the source edge.
+    EXPECT_EQ(pixels[static_cast<size_t>(sampleRow) * width + 5], Drawing::Color::COLOR_BLACK);
+    EXPECT_EQ(pixels[static_cast<size_t>(sampleRow) * width + 15], Drawing::Color::COLOR_RED);
+    EXPECT_EQ(pixels[static_cast<size_t>(sampleRow) * width + 79], Drawing::Color::COLOR_GREEN);
+}
+
+/**
+ * @tc.name: StretchInMapsTopBandToDeviceTop
+ * @tc.desc: A top band shrinks the snapshot from the device top, which is the local -y direction.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsTopBandToDeviceTop, TestSize.Level1)
+{
+    constexpr int32_t width = 20;
+    constexpr int32_t height = 80;
+    std::vector<uint32_t> colors;
+    colors.push_back(Drawing::Color::COLOR_BLACK);
+    colors.insert(colors.end(), 39, Drawing::Color::COLOR_RED);
+    colors.insert(colors.end(), 40, Drawing::Color::COLOR_GREEN);
+    auto image = MakeRowStrip(colors, width);
+    ASSERT_NE(image, nullptr);
+
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.top = -10.0f; // -10.0f: top band, i.e. the local -y direction
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::CanvasInfo info;
+    info.geoWidth = width;
+    info.geoHeight = height;
+    filter->SetShaderFilterCanvasinfo(info);
+
+    auto surface = MakeRasterSurface(width, height);
+    PixelStretchTestCanvas canvas(surface.get());
+    Drawing::Rect src { 0.0f, 0.0f, width, height };
+    auto result = filter->OnProcessImage(canvas, image, src, src);
+    ASSERT_NE(result, nullptr);
+    auto pixels = ReadImagePixels(result);
+    ASSERT_EQ(pixels.size(), static_cast<size_t>(width) * height);
+
+    constexpr int32_t sampleColumn = 5;
+    // The content starts at row 10, so the first ten rows repeat the first row.
+    EXPECT_EQ(pixels[static_cast<size_t>(5) * width + sampleColumn], Drawing::Color::COLOR_BLACK);
+    EXPECT_EQ(pixels[static_cast<size_t>(15) * width + sampleColumn], Drawing::Color::COLOR_RED);
+    EXPECT_EQ(pixels[static_cast<size_t>(79) * width + sampleColumn], Drawing::Color::COLOR_GREEN);
+}
+
 } // namespace Rosen
 } // namespace OHOS
