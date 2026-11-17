@@ -142,8 +142,15 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
     // Right-angle rotations (0/90/180/270) keep the snapshot axes on the screen axes, so the stretch stays valid.
     // Any other angle would need a resample back into the node axes, and missing geometry or a single-row/column
     // snapshot leaves nothing to stretch. All of them still owe the caller a dst-sized image.
-    const auto skewY = canvasInfo_.mat.Get(Drawing::Matrix::SKEW_Y);
-    const bool nonRightAngle = !GE_EQ(skewY, 0.0f) && !GE_EQ(skewY, 1.0f) && !GE_EQ(skewY, -1.0f);
+    // A scale multiplies SKEW_Y by the scale factor, so comparing it with +/-1 only works for an unscaled node.
+    // Check axis alignment instead: 0/180 degrees zero the sin terms, 90/270 degrees zero the cos terms.
+    constexpr float kAxisEpsilon = 1e-4f;
+    const auto& matrix = canvasInfo_.mat;
+    const bool zeroSin = GE_LE(std::abs(matrix.Get(Drawing::Matrix::SKEW_X)), kAxisEpsilon) &&
+                         GE_LE(std::abs(matrix.Get(Drawing::Matrix::SKEW_Y)), kAxisEpsilon);
+    const bool zeroCos = GE_LE(std::abs(matrix.Get(Drawing::Matrix::SCALE_X)), kAxisEpsilon) &&
+                         GE_LE(std::abs(matrix.Get(Drawing::Matrix::SCALE_Y)), kAxisEpsilon);
+    const bool nonRightAngle = !zeroSin && !zeroCos;
     if (nonRightAngle ||
         GE_LE(canvasInfo_.geoWidth, 0.0f) || GE_LE(canvasInfo_.geoHeight, 0.0f) ||
         image->GetWidth() <= 1 || image->GetHeight() <= 1) {
