@@ -1192,7 +1192,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScalesBandsWithNodeScale, Test
     ASSERT_EQ(pixels.size(), static_cast<size_t>(width) * height);
 
     constexpr int32_t sampleRow = 5;
-    const auto at = [sampleRow, width](int32_t column) {
+    const auto at = [&pixels](int32_t column) {
         return pixels[static_cast<size_t>(sampleRow) * width + column];
     };
     // The content shrinks by 20 device pixels, so it ends at column 60 and the rest repeats the trailing column.
@@ -1237,7 +1237,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsBandsToRotatedAxis, TestSi
     ASSERT_EQ(pixels.size(), static_cast<size_t>(width) * height);
 
     constexpr int32_t sampleColumn = 5;
-    const auto at = [sampleColumn, width](int32_t row) {
+    const auto at = [&pixels](int32_t row) {
         return pixels[static_cast<size_t>(row) * width + sampleColumn];
     };
     // The band moved to the bottom, so the width is untouched and the shrunk content ends at row 70.
