@@ -70,6 +70,63 @@ Drawing::TileMode GEPixelStretchShaderFilter::ToDrawingTileMode(int32_t tileMode
     }
 }
 
+void GEPixelStretchShaderFilter::ConvertBandsToDeviceSpace()
+{
+    float nodeLeft = left_;
+    float nodeRight = right_;
+    float nodeTop = top_;
+    float nodeBottom = bottom_;
+    if (isPercent_) {
+        // A percent factor is relative to the node size, not to the clipped snapshot.
+        nodeLeft *= canvasInfo_.geoWidth;
+        nodeRight *= canvasInfo_.geoWidth;
+        nodeTop *= canvasInfo_.geoHeight;
+        nodeBottom *= canvasInfo_.geoHeight;
+    }
+
+    // The canvas matrix turns a node-local direction into a device direction:
+    //   local +x  ->  (xAxisInDeviceX, xAxisInDeviceY)
+    //   local +y  ->  (yAxisInDeviceX, yAxisInDeviceY)
+    // A plain 2x scale gives (2, 0) / (0, 2), a 90 degree rotation gives (0, 1) / (-1, 0), a mirror flips a sign.
+    const auto& matrix = canvasInfo_.mat;
+    const float xAxisInDeviceX = matrix.Get(Drawing::Matrix::SCALE_X);
+    const float xAxisInDeviceY = matrix.Get(Drawing::Matrix::SKEW_Y);
+    const float yAxisInDeviceX = matrix.Get(Drawing::Matrix::SKEW_X);
+    const float yAxisInDeviceY = matrix.Get(Drawing::Matrix::SCALE_Y);
+
+    DeviceBands bands;
+    bands.AddBand(nodeRight, xAxisInDeviceX, xAxisInDeviceY);     // right band grows along local +x
+    bands.AddBand(nodeLeft, -xAxisInDeviceX, -xAxisInDeviceY);    // left band grows along local -x
+    bands.AddBand(nodeBottom, yAxisInDeviceX, yAxisInDeviceY);    // bottom band grows along local +y
+    bands.AddBand(nodeTop, -yAxisInDeviceX, -yAxisInDeviceY);     // top band grows along local -y
+
+    left_ = bands.left;
+    right_ = bands.right;
+    top_ = bands.top;
+    bottom_ = bands.bottom;
+}
+
+void GEPixelStretchShaderFilter::DeviceBands::AddBand(float amount, float directionX, float directionY)
+{
+    // A band keeps its signed amount (negative still means shrink); only the screen side it belongs to changes, and
+    // that side gets the amount multiplied by the matching axis length.
+    if (std::abs(directionX) >= std::abs(directionY)) {
+        const float axisLength = std::abs(directionX);
+        if (directionX > 0.0f) {
+            right += amount * axisLength;
+        } else {
+            left += amount * axisLength;
+        }
+    } else {
+        const float axisLength = std::abs(directionY);
+        if (directionY > 0.0f) {
+            bottom += amount * axisLength;
+        } else {
+            top += amount * axisLength;
+        }
+    }
+}
+
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image> image, const Drawing::Rect& src, const Drawing::Rect& dst)
 {
@@ -99,15 +156,7 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
         return image;
     }
 
-    if (isPercent_) {
-        // Percent widths are relative to the node size, not to the clipped snapshot.
-        Drawing::Rect nodeRect(0.0f, 0.0f, canvasInfo_.geoWidth, canvasInfo_.geoHeight);
-        canvasInfo_.mat.MapRect(nodeRect, nodeRect);
-        left_ *= nodeRect.GetWidth();
-        right_ *= nodeRect.GetWidth();
-        top_ *= nodeRect.GetHeight();
-        bottom_ *= nodeRect.GetHeight();
-    }
+    ConvertBandsToDeviceSpace();
 
     auto tileMode = ToDrawingTileMode(tileMode_);
     return stretchType == StretchType::POSITIVE ? DrawStretchOut(surface, image, dst, tileMode)

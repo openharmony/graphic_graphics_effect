@@ -54,6 +54,19 @@ private:
     // Invalid stretch (all zero or mixed signs): return input unchanged.
     StretchType GetStretchType() const;
     Drawing::TileMode ToDrawingTileMode(int32_t tileMode) const;
+    // Node-space edges -> device-space edges. Percent factors are relative to the node size, and the local +/-x and
+    // +/-y directions are mapped through the canvas matrix so scale, mirroring and 90/270 rotations keep the band on
+    // the matching screen side. The snapshot itself is handed over in device pixels.
+    void ConvertBandsToDeviceSpace();
+    // Accumulates one band into the device-space side its outward direction points at.
+    struct DeviceBands {
+        float left = 0.0f;
+        float right = 0.0f;
+        float top = 0.0f;
+        float bottom = 0.0f;
+
+        void AddBand(float amount, float directionX, float directionY);
+    };
     // Positive stretch: render into dst-sized offscreen and extend edges.
     std::shared_ptr<Drawing::Image> DrawStretchOut(Drawing::Surface* surface,
         const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& dst, Drawing::TileMode tileMode);

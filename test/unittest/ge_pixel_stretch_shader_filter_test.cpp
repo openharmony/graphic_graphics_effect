@@ -1157,5 +1157,94 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ZeroGeometryHeightSkipsStretch, TestSiz
     EXPECT_EQ(result->GetHeight(), static_cast<int32_t>(dst_.GetHeight()));
 }
 
+/**
+ * @tc.name: StretchInScalesBandsWithNodeScale
+ * @tc.desc: Absolute bands are authored in node pixels, so a 2x node has to shrink twice as many device pixels.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScalesBandsWithNodeScale, TestSize.Level1)
+{
+    constexpr int32_t width = 80;
+    constexpr int32_t height = 20;
+    std::vector<uint32_t> colors;
+    colors.insert(colors.end(), 39, Drawing::Color::COLOR_RED);
+    colors.insert(colors.end(), 40, Drawing::Color::COLOR_GREEN);
+    colors.push_back(Drawing::Color::COLOR_BLACK);
+    auto image = MakeColumnStrip(colors, height);
+    ASSERT_NE(image, nullptr);
+
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = -10.0f; // -10.0f: 10 node pixels, i.e. 20 device pixels at 2x
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::CanvasInfo info;
+    info.geoWidth = width;
+    info.geoHeight = height;
+    info.mat.SetScaleTranslate(2.0f, 2.0f, 0.0f, 0.0f); // 2x node scale
+    filter->SetShaderFilterCanvasinfo(info);
+
+    auto surface = MakeRasterSurface(width, height);
+    PixelStretchTestCanvas canvas(surface.get());
+    Drawing::Rect src { 0.0f, 0.0f, width, height };
+    auto result = filter->OnProcessImage(canvas, image, src, src);
+    ASSERT_NE(result, nullptr);
+    ASSERT_EQ(result->GetWidth(), width);
+    auto pixels = ReadImagePixels(result);
+    ASSERT_EQ(pixels.size(), static_cast<size_t>(width) * height);
+
+    constexpr int32_t sampleRow = 5;
+    const auto at = [sampleRow, width](int32_t column) {
+        return pixels[static_cast<size_t>(sampleRow) * width + column];
+    };
+    // The content shrinks by 20 device pixels, so it ends at column 60 and the rest repeats the trailing column.
+    EXPECT_EQ(at(10), Drawing::Color::COLOR_RED);
+    EXPECT_EQ(at(59), Drawing::Color::COLOR_GREEN);
+    EXPECT_EQ(at(65), Drawing::Color::COLOR_BLACK);
+}
+
+/**
+ * @tc.name: StretchInMapsBandsToRotatedAxis
+ * @tc.desc: On a 90 degree canvas the local right band belongs to the device bottom, so the content shrinks in Y.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsBandsToRotatedAxis, TestSize.Level1)
+{
+    constexpr int32_t width = 20;
+    constexpr int32_t height = 80;
+    std::vector<uint32_t> colors;
+    colors.insert(colors.end(), 39, Drawing::Color::COLOR_RED);
+    colors.insert(colors.end(), 40, Drawing::Color::COLOR_GREEN);
+    colors.push_back(Drawing::Color::COLOR_BLACK);
+    auto image = MakeRowStrip(colors, width);
+    ASSERT_NE(image, nullptr);
+
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = -10.0f; // -10.0f: 10 node pixels along local +x, which is device +y after the rotation
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::CanvasInfo info;
+    info.geoWidth = width;
+    info.geoHeight = height;
+    info.mat.SetSinCos(1.0f, 0.0f, 0.0f, 0.0f); // 90 degree rotation
+    filter->SetShaderFilterCanvasinfo(info);
+
+    auto surface = MakeRasterSurface(width, height);
+    PixelStretchTestCanvas canvas(surface.get());
+    Drawing::Rect src { 0.0f, 0.0f, width, height };
+    auto result = filter->OnProcessImage(canvas, image, src, src);
+    ASSERT_NE(result, nullptr);
+    ASSERT_EQ(result->GetWidth(), width);
+    ASSERT_EQ(result->GetHeight(), height);
+    auto pixels = ReadImagePixels(result);
+    ASSERT_EQ(pixels.size(), static_cast<size_t>(width) * height);
+
+    constexpr int32_t sampleColumn = 5;
+    const auto at = [sampleColumn, width](int32_t row) {
+        return pixels[static_cast<size_t>(row) * width + sampleColumn];
+    };
+    // The band moved to the bottom, so the width is untouched and the shrunk content ends at row 70.
+    EXPECT_EQ(at(10), Drawing::Color::COLOR_RED);
+    EXPECT_EQ(at(69), Drawing::Color::COLOR_GREEN);
+    EXPECT_EQ(at(75), Drawing::Color::COLOR_BLACK);
+}
+
 } // namespace Rosen
 } // namespace OHOS
