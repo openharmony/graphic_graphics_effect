@@ -142,8 +142,11 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
     // Right-angle rotations (0/90/180/270) keep the snapshot axes on the screen axes, so the stretch stays valid.
     // Any other angle would need a resample back into the node axes, and missing geometry or a single-row/column
     // snapshot leaves nothing to stretch. All of them still owe the caller a dst-sized image.
+    constexpr float kAxisEpsilon = 0.001f;
     const auto skewY = canvasInfo_.mat.Get(Drawing::Matrix::SKEW_Y);
-    const bool nonRightAngle = !GE_EQ(skewY, 0.0f) && !GE_EQ(skewY, 1.0f) && !GE_EQ(skewY, -1.0f);
+    const bool axisAligned =
+        std::abs(skewY) <= kAxisEpsilon || std::abs(std::abs(skewY) - 1.0f) <= kAxisEpsilon;
+    const bool nonRightAngle = !axisAligned;
     if (nonRightAngle ||
         GE_LE(canvasInfo_.geoWidth, 0.0f) || GE_LE(canvasInfo_.geoHeight, 0.0f) ||
         image->GetWidth() <= 1 || image->GetHeight() <= 1) {
