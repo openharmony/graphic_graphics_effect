@@ -1223,7 +1223,10 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsBandsToRotatedAxis, TestSi
     Drawing::CanvasInfo info;
     info.geoWidth = width;
     info.geoHeight = height;
-    info.mat.SetSinCos(1.0f, 0.0f, 0.0f, 0.0f); // 90 degree rotation
+    info.mat.Set(Drawing::Matrix::SCALE_X, 0.0f);   // 90 degree rotation
+    info.mat.Set(Drawing::Matrix::SKEW_X, -1.0f);
+    info.mat.Set(Drawing::Matrix::SKEW_Y, 1.0f);
+    info.mat.Set(Drawing::Matrix::SCALE_Y, 0.0f);
     filter->SetShaderFilterCanvasinfo(info);
 
     auto surface = MakeRasterSurface(width, height);
