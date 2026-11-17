@@ -144,12 +144,11 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
     // snapshot leaves nothing to stretch. All of them still owe the caller a dst-sized image.
     // A scale multiplies SKEW_Y by the scale factor, so comparing it with +/-1 only works for an unscaled node.
     // Check axis alignment instead: 0/180 degrees zero the sin terms, 90/270 degrees zero the cos terms.
-    constexpr float kAxisEpsilon = 1e-4f;
     const auto& matrix = canvasInfo_.mat;
-    const bool zeroSin = GE_LE(std::abs(matrix.Get(Drawing::Matrix::SKEW_X)), kAxisEpsilon) &&
-                         GE_LE(std::abs(matrix.Get(Drawing::Matrix::SKEW_Y)), kAxisEpsilon);
-    const bool zeroCos = GE_LE(std::abs(matrix.Get(Drawing::Matrix::SCALE_X)), kAxisEpsilon) &&
-                         GE_LE(std::abs(matrix.Get(Drawing::Matrix::SCALE_Y)), kAxisEpsilon);
+    const bool zeroSin = GE_LE(std::abs(matrix.Get(Drawing::Matrix::SKEW_X)), 0.0f) &&
+                         GE_LE(std::abs(matrix.Get(Drawing::Matrix::SKEW_Y)), 0.0f);
+    const bool zeroCos = GE_LE(std::abs(matrix.Get(Drawing::Matrix::SCALE_X)), 0.0f) &&
+                         GE_LE(std::abs(matrix.Get(Drawing::Matrix::SCALE_Y)), 0.0f);
     const bool nonRightAngle = !zeroSin && !zeroCos;
     if (nonRightAngle ||
         GE_LE(canvasInfo_.geoWidth, 0.0f) || GE_LE(canvasInfo_.geoHeight, 0.0f) ||
