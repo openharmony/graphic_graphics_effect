@@ -968,12 +968,11 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ContentFollowsSnapshotOrigin, TestSize.
 }
 
 /**
- * @tc.name: SingleColumnImageSkipsStretch
- * @tc.desc: A one-pixel-wide image has nothing to stretch; the result keeps the dst size and the snapshot stays in
- *           place so the neighbouring content is not covered.
+ * @tc.name: SingleColumnImageStretches
+ * @tc.desc: A one-pixel-wide snapshot still stretches; the band repeats its only column with the tile mode.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, SingleColumnImageSkipsStretch, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, SingleColumnImageStretches, TestSize.Level1)
 {
     auto image = MakeColumnStrip({ Drawing::Color::COLOR_RED }, 5);
     ASSERT_NE(image, nullptr);
@@ -992,24 +991,23 @@ HWTEST_F(GEPixelStretchShaderFilterTest, SingleColumnImageSkipsStretch, TestSize
     Drawing::Rect dst { 0.0f, 0.0f, 3.0f, 5.0f };
     auto result = filter->OnProcessImage(canvas, image, src, dst);
     ASSERT_NE(result, nullptr);
-    // The caller draws the whole result into dst, so the bail-out still has to be dst-sized.
     EXPECT_EQ(result->GetWidth(), 3);
     EXPECT_EQ(result->GetHeight(), 5);
     auto pixels = ReadImagePixels(result);
     auto sourcePixels = ReadImagePixels(image);
     ASSERT_EQ(pixels.size(), static_cast<size_t>(3) * 5);
+    // CLAMP repeats the only column into the two extra device pixels.
     EXPECT_EQ(pixels[0], sourcePixels[0]);
-    EXPECT_EQ(pixels[1], 0u);
-    EXPECT_EQ(pixels[2], 0u);
+    EXPECT_EQ(pixels[1], sourcePixels[0]);
+    EXPECT_EQ(pixels[2], sourcePixels[0]);
 }
 
 /**
- * @tc.name: SingleRowImageSkipsStretch
- * @tc.desc: A one-pixel-high image has nothing to stretch; the result keeps the dst size and the snapshot stays in
- *           place so the neighbouring content is not covered.
+ * @tc.name: SingleRowImageStretches
+ * @tc.desc: A one-pixel-high snapshot still stretches; the band repeats its only row with the tile mode.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, SingleRowImageSkipsStretch, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, SingleRowImageStretches, TestSize.Level1)
 {
     auto image = MakeRowStrip({ Drawing::Color::COLOR_RED }, 5);
     ASSERT_NE(image, nullptr);
@@ -1033,10 +1031,10 @@ HWTEST_F(GEPixelStretchShaderFilterTest, SingleRowImageSkipsStretch, TestSize.Le
     auto pixels = ReadImagePixels(result);
     auto sourcePixels = ReadImagePixels(image);
     ASSERT_EQ(pixels.size(), static_cast<size_t>(5) * 3);
+    // CLAMP repeats the only row into the two extra device rows.
     EXPECT_EQ(pixels[0], sourcePixels[0]);
-    EXPECT_EQ(pixels[4], sourcePixels[4]);
-    EXPECT_EQ(pixels[5], 0u);
-    EXPECT_EQ(pixels[9], 0u);
+    EXPECT_EQ(pixels[5], sourcePixels[0]);
+    EXPECT_EQ(pixels[10], sourcePixels[0]);
 }
 
 /**
