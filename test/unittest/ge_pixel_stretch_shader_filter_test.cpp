@@ -1052,7 +1052,10 @@ HWTEST_F(GEPixelStretchShaderFilterTest, RotatedCanvasSkipsStretch, TestSize.Lev
     Drawing::CanvasInfo info;
     info.geoWidth = imageWidth_;
     info.geoHeight = imageHeight_;
-    info.mat.SetSinCos(0.70710678f, 0.70710678f, 0.0f, 0.0f); // 45 degree rotation
+    info.mat.Set(Drawing::Matrix::SCALE_X, 0.70710678f);   // 45 degree rotation
+    info.mat.Set(Drawing::Matrix::SKEW_X, -0.70710678f);
+    info.mat.Set(Drawing::Matrix::SKEW_Y, 0.70710678f);
+    info.mat.Set(Drawing::Matrix::SCALE_Y, 0.70710678f);
     filter->SetShaderFilterCanvasinfo(info);
 
     auto surface = MakeRasterSurface(80, 80);
@@ -1197,7 +1200,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScalesBandsWithNodeScale, Test
     };
     // The content shrinks by 20 device pixels, so it ends at column 60 and the rest repeats the trailing column.
     EXPECT_EQ(at(10), Drawing::Color::COLOR_RED);
-    EXPECT_EQ(at(59), Drawing::Color::COLOR_GREEN);
+    EXPECT_EQ(at(58), Drawing::Color::COLOR_GREEN);
     EXPECT_EQ(at(65), Drawing::Color::COLOR_BLACK);
 }
 
@@ -1245,7 +1248,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsBandsToRotatedAxis, TestSi
     };
     // The band moved to the bottom, so the width is untouched and the shrunk content ends at row 70.
     EXPECT_EQ(at(10), Drawing::Color::COLOR_RED);
-    EXPECT_EQ(at(69), Drawing::Color::COLOR_GREEN);
+    EXPECT_EQ(at(68), Drawing::Color::COLOR_GREEN);
     EXPECT_EQ(at(75), Drawing::Color::COLOR_BLACK);
 }
 

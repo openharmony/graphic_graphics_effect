@@ -15,7 +15,9 @@
 
 #include "ge_pixel_stretch_shader_filter.h"
 
+#include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include "draw/surface.h"
 #include "ge_log.h"
@@ -108,22 +110,28 @@ void GEPixelStretchShaderFilter::ConvertBandsToDeviceSpace()
 
 void GEPixelStretchShaderFilter::DeviceBands::AddBand(float amount, float directionX, float directionY)
 {
+    // The direction comes from the matrix, so its length can be arbitrarily small: an absolute tolerance on the raw
+    // components would pick the wrong axis or the wrong side. Normalize first and compare unit components instead.
+    const float dirLen2 = directionX * directionX + directionY * directionY;
+    const float invLen = 1.0f / std::sqrt(std::max(dirLen2, std::numeric_limits<float>::min()));
+    const float unitX = directionX * invLen;
+    const float unitY = directionY * invLen;
     // A band keeps its signed amount (negative still means shrink); only the screen side it belongs to changes, and
     // that side gets the amount multiplied by the matching axis length.
-    if (GE_GE(std::abs(directionX), std::abs(directionY))) {
+    if (GE_GE(std::abs(unitX), std::abs(unitY))) {
         const float axisLength = std::abs(directionX);
-        if (GE_GNE(directionX, 0.0f)) {
+        if (GE_GNE(unitX, 0.0f)) {
             right += amount * axisLength;
         } else {
             left += amount * axisLength;
         }
+        return;
+    }
+    const float axisLength = std::abs(directionY);
+    if (GE_GNE(unitY, 0.0f)) {
+        bottom += amount * axisLength;
     } else {
-        const float axisLength = std::abs(directionY);
-        if (GE_GNE(directionY, 0.0f)) {
-            bottom += amount * axisLength;
-        } else {
-            top += amount * axisLength;
-        }
+        top += amount * axisLength;
     }
 }
 
@@ -134,25 +142,16 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
         return nullptr;
     }
 
-    auto stretchType = GetStretchType();
-    if (stretchType == StretchType::INVALID) {
-        return image;
-    }
-
-    // Right-angle rotations (0/90/180/270) keep the snapshot axes on the screen axes, so the stretch stays valid.
-    // Any other angle would need a resample back into the node axes, and missing geometry or a single-row/column
-    // snapshot leaves nothing to stretch. All of them still owe the caller a dst-sized image.
-    // A scale multiplies SKEW_Y by the scale factor, so comparing it with +/-1 only works for an unscaled node.
-    // Check axis alignment instead: 0/180 degrees zero the sin terms, 90/270 degrees zero the cos terms.
+    // A right angle keeps the node axes on the screen axes: 0/180 degrees leave the sin terms at zero, 90/270
+    // degrees leave the cos terms at zero. Any other angle would need a resample back into the node axes.
     const auto& matrix = canvasInfo_.mat;
-    const bool zeroSin = GE_LE(std::abs(matrix.Get(Drawing::Matrix::SKEW_X)), 0.0f) &&
-                         GE_LE(std::abs(matrix.Get(Drawing::Matrix::SKEW_Y)), 0.0f);
-    const bool zeroCos = GE_LE(std::abs(matrix.Get(Drawing::Matrix::SCALE_X)), 0.0f) &&
-                         GE_LE(std::abs(matrix.Get(Drawing::Matrix::SCALE_Y)), 0.0f);
-    const bool nonRightAngle = !zeroSin && !zeroCos;
-    if (nonRightAngle ||
-        GE_LE(canvasInfo_.geoWidth, 0.0f) || GE_LE(canvasInfo_.geoHeight, 0.0f) ||
-        image->GetWidth() <= 1 || image->GetHeight() <= 1) {
+    const auto scaleX = matrix.Get(Drawing::Matrix::SCALE_X);
+    const auto scaleY = matrix.Get(Drawing::Matrix::SCALE_Y);
+    const auto skewX = matrix.Get(Drawing::Matrix::SKEW_X);
+    const auto skewY = matrix.Get(Drawing::Matrix::SKEW_Y);
+    const bool axisAligned = (GE_EQ(skewX, 0.0f) && GE_EQ(skewY, 0.0f)) ||
+                             (GE_EQ(scaleX, 0.0f) && GE_EQ(scaleY, 0.0f));
+    if (!axisAligned || GE_LE(canvasInfo_.geoWidth, 0.0f) || GE_LE(canvasInfo_.geoHeight, 0.0f)) {
         return EnsureDstSizedImage(canvas, image, dst);
     }
 
@@ -163,6 +162,12 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
     }
 
     ConvertBandsToDeviceSpace();
+
+    // Classify on device pixels: a small percent factor becomes a real stretch once multiplied by the node size.
+    auto stretchType = GetStretchType();
+    if (stretchType == StretchType::INVALID) {
+        return image;
+    }
 
     auto tileMode = ToDrawingTileMode(tileMode_);
     return stretchType == StretchType::POSITIVE ? DrawStretchOut(surface, image, dst, tileMode)
