@@ -110,14 +110,12 @@ void GEPixelStretchShaderFilter::ConvertBandsToDeviceSpace()
 
 void GEPixelStretchShaderFilter::DeviceBands::AddBand(float amount, float directionX, float directionY)
 {
-    // The direction comes from the matrix, so its length can be arbitrarily small: an absolute tolerance on the raw
-    // components would pick the wrong axis or the wrong side. Normalize first and compare unit components instead.
+    // The direction is a matrix axis: normalize it before comparing, or an absolute tolerance would pick the wrong
+    // axis or side. A negative amount still means shrink, so only the side it lands on changes here.
     const float dirLen2 = directionX * directionX + directionY * directionY;
     const float invLen = 1.0f / std::sqrt(std::max(dirLen2, std::numeric_limits<float>::min()));
     const float unitX = directionX * invLen;
     const float unitY = directionY * invLen;
-    // A band keeps its signed amount (negative still means shrink); only the screen side it belongs to changes, and
-    // that side gets the amount multiplied by the matching axis length.
     if (GE_GE(std::abs(unitX), std::abs(unitY))) {
         const float axisLength = std::abs(directionX);
         if (GE_GNE(unitX, 0.0f)) {
@@ -210,7 +208,6 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(Drawi
     Drawing::Matrix imageMat;
     imageMat.Translate(
         canvasInfo_.tranX - canvasInfo_.materialDst.GetLeft(), canvasInfo_.tranY - canvasInfo_.materialDst.GetTop());
-    // The snapshot already lost its last row and column (2D shrinks it), so it maps one-to-one onto the draw rect.
     return DrawOffscreen(
         offscreenSurface, image, tileMode, imageMat, Drawing::Rect(0.0f, 0.0f, width, height));
 }
