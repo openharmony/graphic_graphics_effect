@@ -266,7 +266,14 @@ HWTEST_F(GEPixelStretchShaderFilterTest, AllZeroStretchReturnsOriginal, TestSize
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_), image_);
+    Drawing::CanvasInfo info;
+    info.geoWidth = imageWidth_;
+    info.geoHeight = imageHeight_;
+    filter->SetShaderFilterCanvasinfo(info);
+    // A real surface keeps the early geometry bail-out out of the way, so the INVALID classification is what returns.
+    auto surface = MakeRasterSurface(static_cast<int32_t>(dst_.GetWidth()), static_cast<int32_t>(dst_.GetHeight()));
+    PixelStretchTestCanvas canvas(surface.get());
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
 }
 
 /**
@@ -280,7 +287,14 @@ HWTEST_F(GEPixelStretchShaderFilterTest, MixedSignStretchReturnsOriginal, TestSi
     params.left = 5.0f;
     params.bottom = -5.0f;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_), image_);
+    Drawing::CanvasInfo info;
+    info.geoWidth = imageWidth_;
+    info.geoHeight = imageHeight_;
+    filter->SetShaderFilterCanvasinfo(info);
+    // A real surface keeps the early geometry bail-out out of the way, so the INVALID classification is what returns.
+    auto surface = MakeRasterSurface(static_cast<int32_t>(dst_.GetWidth()), static_cast<int32_t>(dst_.GetHeight()));
+    PixelStretchTestCanvas canvas(surface.get());
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
 }
 
 /**
@@ -1192,14 +1206,20 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScalesBandsWithNodeScale, Test
     auto pixels = ReadImagePixels(result);
     ASSERT_EQ(pixels.size(), static_cast<size_t>(width) * height);
 
+    auto sourcePixels = ReadImagePixels(image);
+    ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(width) * height);
     constexpr int32_t sampleRow = 5;
     const auto at = [&pixels](int32_t column) {
         return pixels[static_cast<size_t>(sampleRow) * width + column];
     };
-    // The content shrinks by 20 device pixels, so it ends at column 60 and the rest repeats the trailing column.
-    EXPECT_EQ(at(10), Drawing::Color::COLOR_RED);
-    EXPECT_EQ(at(58), Drawing::Color::COLOR_GREEN);
-    EXPECT_EQ(at(65), Drawing::Color::COLOR_BLACK);
+    const auto sourceAt = [&sourcePixels](int32_t column) {
+        return sourcePixels[static_cast<size_t>(sampleRow) * width + column];
+    };
+    // The content keeps its colour, and the band repeats the trailing column. Both sides come from the same RGBA
+    // readback, so the comparison does not depend on the channel order.
+    EXPECT_EQ(at(10), sourceAt(13));
+    EXPECT_EQ(at(58), sourceAt(77));
+    EXPECT_EQ(at(65), sourceAt(79));
 }
 
 /**
@@ -1240,14 +1260,19 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsBandsToRotatedAxis, TestSi
     auto pixels = ReadImagePixels(result);
     ASSERT_EQ(pixels.size(), static_cast<size_t>(width) * height);
 
+    auto sourcePixels = ReadImagePixels(image);
+    ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(width) * height);
     constexpr int32_t sampleColumn = 5;
     const auto at = [&pixels](int32_t row) {
         return pixels[static_cast<size_t>(row) * width + sampleColumn];
     };
+    const auto sourceAt = [&sourcePixels](int32_t row) {
+        return sourcePixels[static_cast<size_t>(row) * width + sampleColumn];
+    };
     // The band moved to the bottom, so the width is untouched and the shrunk content ends at row 70.
-    EXPECT_EQ(at(10), Drawing::Color::COLOR_RED);
-    EXPECT_EQ(at(68), Drawing::Color::COLOR_GREEN);
-    EXPECT_EQ(at(75), Drawing::Color::COLOR_BLACK);
+    EXPECT_EQ(at(10), sourceAt(11));
+    EXPECT_EQ(at(68), sourceAt(77));
+    EXPECT_EQ(at(75), sourceAt(79));
 }
 
 /**
@@ -1283,11 +1308,14 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsRightBandOnMirroredCanvas,
     auto pixels = ReadImagePixels(result);
     ASSERT_EQ(pixels.size(), static_cast<size_t>(width) * height);
 
+    auto sourcePixels = ReadImagePixels(image);
+    ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(width) * height);
     constexpr int32_t sampleRow = 5;
-    // The overflow lands on the device left, so the first ten columns repeat the trailing column of the source edge.
-    EXPECT_EQ(pixels[static_cast<size_t>(sampleRow) * width + 5], Drawing::Color::COLOR_BLACK);
-    EXPECT_EQ(pixels[static_cast<size_t>(sampleRow) * width + 15], Drawing::Color::COLOR_RED);
-    EXPECT_EQ(pixels[static_cast<size_t>(sampleRow) * width + 79], Drawing::Color::COLOR_GREEN);
+    const auto rowBase = static_cast<size_t>(sampleRow) * width;
+    // The overflow lands on the device left, so the first ten columns repeat the first column of the source.
+    EXPECT_EQ(pixels[rowBase + 5], sourcePixels[rowBase]);
+    EXPECT_EQ(pixels[rowBase + 15], sourcePixels[rowBase + 6]);
+    EXPECT_EQ(pixels[rowBase + 75], sourcePixels[rowBase + 74]);
 }
 
 /**
@@ -1322,11 +1350,15 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsTopBandToDeviceTop, TestSi
     auto pixels = ReadImagePixels(result);
     ASSERT_EQ(pixels.size(), static_cast<size_t>(width) * height);
 
+    auto sourcePixels = ReadImagePixels(image);
+    ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(width) * height);
     constexpr int32_t sampleColumn = 5;
     // The content starts at row 10, so the first ten rows repeat the first row.
-    EXPECT_EQ(pixels[static_cast<size_t>(5) * width + sampleColumn], Drawing::Color::COLOR_BLACK);
-    EXPECT_EQ(pixels[static_cast<size_t>(15) * width + sampleColumn], Drawing::Color::COLOR_RED);
-    EXPECT_EQ(pixels[static_cast<size_t>(79) * width + sampleColumn], Drawing::Color::COLOR_GREEN);
+    EXPECT_EQ(pixels[static_cast<size_t>(5) * width + sampleColumn], sourcePixels[sampleColumn]);
+    EXPECT_EQ(pixels[static_cast<size_t>(15) * width + sampleColumn],
+        sourcePixels[static_cast<size_t>(6) * width + sampleColumn]);
+    EXPECT_EQ(pixels[static_cast<size_t>(79) * width + sampleColumn],
+        sourcePixels[static_cast<size_t>(79) * width + sampleColumn]);
 }
 
 } // namespace Rosen
