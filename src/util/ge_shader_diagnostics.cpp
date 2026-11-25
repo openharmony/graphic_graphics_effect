@@ -180,6 +180,16 @@ bool DumpSkslSource(const std::string& hash, const std::string& shaderSrc)
     return AtomicWriteFile(skslPath.c_str(), shaderSrc.data(), shaderSrc.size());
 }
 
+std::string BuildShaderName(const GESourceLocation& srcLoc)
+{
+    std::string fileName = srcLoc.FileName();
+    size_t pos = fileName.find_last_of("/\\");
+    if (pos != std::string::npos) {
+        fileName = fileName.substr(pos + 1);
+    }
+    return fileName + ":" + std::to_string(srcLoc.Line());
+}
+
 } // anonymous namespace
 
 void GESetShaderDiagnosticsEnabledForTest(bool enabled)
@@ -195,35 +205,29 @@ void GEClearShaderDiagnosticsOverrideForTest()
 std::shared_ptr<Drawing::RuntimeEffect> GECreateRuntimeEffectForShader(
     const std::string& shaderSrc, const GESourceLocation& srcLoc)
 {
-    if (!IsShaderDiagnosticsEnabled()) {
-        return Drawing::RuntimeEffect::CreateForShader(shaderSrc);
-    }
-    std::string hash = ComputeSHA256(shaderSrc);
-    if (hash.empty()) {
-        return Drawing::RuntimeEffect::CreateForShader(shaderSrc);
-    }
-    if (DumpDiagnostics(hash, srcLoc, shaderSrc.length()) && !DumpSkslSource(hash, shaderSrc)) {
-        LOGE("GEShaderDiagnostics: sksl write failed, orphan csv may exist: hash=%{public}s", hash.c_str());
-    }
-    LOGD("GEShaderDiagnostics: %{public}s:%{public}u hash=%{public}s", srcLoc.FileName(), srcLoc.Line(), hash.c_str());
-    return Drawing::RuntimeEffect::CreateForShader(shaderSrc);
+    Drawing::RuntimeEffectOptions options;
+    options.name = BuildShaderName(srcLoc);
+    return GECreateRuntimeEffectForShader(shaderSrc, options, srcLoc);
 }
 
 std::shared_ptr<Drawing::RuntimeEffect> GECreateRuntimeEffectForShader(
     const std::string& shaderSrc, const Drawing::RuntimeEffectOptions& options, const GESourceLocation& srcLoc)
 {
+    Drawing::RuntimeEffectOptions effectOptions = options;
+    effectOptions.name = BuildShaderName(srcLoc);
+    auto effect = Drawing::RuntimeEffect::CreateForShader(shaderSrc, effectOptions);
     if (!IsShaderDiagnosticsEnabled()) {
-        return Drawing::RuntimeEffect::CreateForShader(shaderSrc, options);
+        return effect;
     }
     std::string hash = ComputeSHA256(shaderSrc);
     if (hash.empty()) {
-        return Drawing::RuntimeEffect::CreateForShader(shaderSrc, options);
+        return effect;
     }
     if (DumpDiagnostics(hash, srcLoc, shaderSrc.length()) && !DumpSkslSource(hash, shaderSrc)) {
         LOGE("GEShaderDiagnostics: sksl write failed, orphan csv may exist: hash=%{public}s", hash.c_str());
     }
     LOGD("GEShaderDiagnostics: %{public}s:%{public}u hash=%{public}s", srcLoc.FileName(), srcLoc.Line(), hash.c_str());
-    return Drawing::RuntimeEffect::CreateForShader(shaderSrc, options);
+    return effect;
 }
 } // namespace Rosen
 } // namespace OHOS
