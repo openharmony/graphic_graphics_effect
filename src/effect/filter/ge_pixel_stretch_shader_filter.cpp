@@ -164,12 +164,12 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
     // Classify on device pixels: a small percent factor becomes a real stretch once multiplied by the node size.
     auto stretchType = GetStretchType();
     if (stretchType == StretchType::INVALID) {
-        return image;
+        return EnsureDstSizedImage(canvas, image, dst);
     }
 
     auto tileMode = ToDrawingTileMode(tileMode_);
     return stretchType == StretchType::POSITIVE ? DrawStretchOut(surface, image, dst, tileMode)
-                                                : DrawStretchIn(surface, image, src, tileMode);
+                                                : DrawStretchIn(canvas, surface, image, src, dst, tileMode);
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::EnsureDstSizedImage(Drawing::Canvas& canvas,
@@ -213,8 +213,8 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(Drawi
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
-    Drawing::Surface* surface, const std::shared_ptr<Drawing::Image>& image,
-    const Drawing::Rect& src, Drawing::TileMode tileMode)
+    Drawing::Canvas& canvas, Drawing::Surface* surface, const std::shared_ptr<Drawing::Image>& image,
+    const Drawing::Rect& src, const Drawing::Rect& dst, Drawing::TileMode tileMode)
 {
     // The snapshot already lost its last row and column, and the scale ratio uses that shrunk size.
     float paintedW = src.GetWidth();
@@ -222,7 +222,7 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
     float scaledW = paintedW + left_ + right_;
     float scaledH = paintedH + top_ + bottom_;
     if (GE_LE(scaledW, 0.0f) || GE_LE(scaledH, 0.0f)) {
-        return image;
+        return EnsureDstSizedImage(canvas, image, dst);
     }
     float scaleX = paintedW > 0.f ? scaledW / paintedW : 1.f;
     float scaleY = paintedH > 0.f ? scaledH / paintedH : 1.f;
