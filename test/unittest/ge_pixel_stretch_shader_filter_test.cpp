@@ -23,6 +23,8 @@
 #include "draw/brush.h"
 #include "draw/color.h"
 #include "draw/surface.h"
+#include "ge_effect_factory.h"
+#include "ge_visual_effect.h"
 #include "image/bitmap.h"
 
 using namespace testing;
@@ -136,6 +138,69 @@ void GEPixelStretchShaderFilterTest::SetUp()
 }
 
 void GEPixelStretchShaderFilterTest::TearDown() {}
+
+/**
+ * @tc.name: NamedPercentEffectForwardsParameters
+ * @tc.desc: The named percent effect forwards all bands and tile mode to the shared filter.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, NamedPercentEffectForwardsParameters, TestSize.Level1)
+{
+    Drawing::GEVisualEffect effect("PixelStretchPercent");
+    effect.SetParam("PixelStretchPercent_Left", 0.1f);
+    effect.SetParam("PixelStretchPercent_Top", 0.2f);
+    effect.SetParam("PixelStretchPercent_Right", 0.3f);
+    effect.SetParam("PixelStretchPercent_Bottom", 0.4f);
+    constexpr auto tileMode = static_cast<int32_t>(Drawing::TileMode::MIRROR);
+    effect.SetParam("PixelStretchPercent_TileMode", tileMode);
+
+    auto filter = GraphicsEffectEngine::GEEffectFactory::CreateFilter(effect.GetImpl());
+    ASSERT_NE(filter, nullptr);
+    ASSERT_EQ(filter->Type(), Drawing::GEFilterType::PIXEL_STRETCH);
+    auto stretch = std::static_pointer_cast<GEPixelStretchShaderFilter>(filter);
+    EXPECT_FLOAT_EQ(stretch->left_, 0.1f);
+    EXPECT_FLOAT_EQ(stretch->top_, 0.2f);
+    EXPECT_FLOAT_EQ(stretch->right_, 0.3f);
+    EXPECT_FLOAT_EQ(stretch->bottom_, 0.4f);
+    EXPECT_EQ(stretch->tileMode_, tileMode);
+    EXPECT_TRUE(stretch->isPercent_);
+}
+
+/**
+ * @tc.name: NamedPercentEffectDrawsWithNodeWidth
+ * @tc.desc: The named percent effect shrinks the image by a fraction of the node width.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, NamedPercentEffectDrawsWithNodeWidth, TestSize.Level1)
+{
+    const std::vector<uint32_t> colors { Drawing::Color::COLOR_RED, Drawing::Color::COLOR_RED,
+        Drawing::Color::COLOR_GREEN, Drawing::Color::COLOR_GREEN };
+    constexpr int32_t width = 4;
+    constexpr int32_t height = 3;
+    auto image = MakeColumnStrip(colors, height);
+    ASSERT_NE(image, nullptr);
+
+    Drawing::GEVisualEffect effect("PixelStretchPercent");
+    effect.SetParam("PixelStretchPercent_Right", -0.5f);
+    auto filter = GraphicsEffectEngine::GEEffectFactory::CreateFilter(effect.GetImpl());
+    ASSERT_NE(filter, nullptr);
+    Drawing::CanvasInfo info;
+    info.geoWidth = width;
+    info.geoHeight = height;
+    filter->SetShaderFilterCanvasinfo(info);
+
+    auto surface = MakeRasterSurface(width, height);
+    PixelStretchTestCanvas canvas(surface.get());
+    Drawing::Rect bounds { 0.0f, 0.0f, width, height };
+    auto result = filter->OnProcessImage(canvas, image, bounds, bounds);
+    ASSERT_NE(result, nullptr);
+    auto pixels = ReadImagePixels(result);
+    auto sourcePixels = ReadImagePixels(image);
+    ASSERT_EQ(pixels.size(), static_cast<size_t>(width) * height);
+    ASSERT_EQ(sourcePixels.size(), pixels.size());
+    EXPECT_EQ(pixels[0], sourcePixels[0]);
+    EXPECT_EQ(pixels[1], sourcePixels[2]);
+}
 
 /**
  * @tc.name: ConstructWithFiniteParams
@@ -411,8 +476,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, PercentStretchPositive, TestSize.Level1
 
 /**
  * @tc.name: PercentStretchUsesNodeWidth
- * @tc.desc: A negative percent stretch scales the content by the node width, so a clipped snapshot does not shrink the
- *           band. The result matches the equivalent absolute stretch.
+ * @tc.desc: A clipped snapshot still resolves the percent stretch against the node width, not the visible width.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, PercentStretchUsesNodeWidth, TestSize.Level1)
@@ -421,45 +485,37 @@ HWTEST_F(GEPixelStretchShaderFilterTest, PercentStretchUsesNodeWidth, TestSize.L
     constexpr int32_t height = 3;
     constexpr float percent = -0.3f;
     constexpr float nodeWidth = 20.0f;
-    constexpr float absolute = percent * nodeWidth; // -6: only the node width gives the same band
-    auto image =
-        MakeColumnStrip({ Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN, Drawing::Color::COLOR_WHITE,
-                            Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN,
-                            Drawing::Color::COLOR_WHITE, Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_RED,
-                            Drawing::Color::COLOR_GREEN },
-            height);
+    constexpr int32_t paintedWidth = 4; // 10 visible pixels minus a six-pixel band.
+    auto image = MakeColumnStrip(
+        { Drawing::Color::COLOR_RED, Drawing::Color::COLOR_RED, Drawing::Color::COLOR_RED, Drawing::Color::COLOR_RED,
+            Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN, Drawing::Color::COLOR_GREEN,
+            Drawing::Color::COLOR_GREEN, Drawing::Color::COLOR_GREEN, Drawing::Color::COLOR_GREEN },
+        height);
     ASSERT_NE(image, nullptr);
 
-    Drawing::GEPixelStretchShaderFilterParams percentParams;
-    percentParams.right = percent;
-    percentParams.isPercent = true;
-    auto percentFilter = std::make_shared<GEPixelStretchShaderFilter>(percentParams);
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = percent;
+    params.isPercent = true;
+    params.tileMode = static_cast<int32_t>(Drawing::TileMode::DECAL);
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
     Drawing::CanvasInfo info;
     info.geoWidth = nodeWidth;
     info.geoHeight = height;
-    percentFilter->SetShaderFilterCanvasinfo(info);
-    auto percentSurface = MakeRasterSurface(width, height);
-    PixelStretchTestCanvas percentCanvas(percentSurface.get());
+    filter->SetShaderFilterCanvasinfo(info);
+    auto surface = MakeRasterSurface(width, height);
+    PixelStretchTestCanvas canvas(surface.get());
     Drawing::Rect src { 0.0f, 0.0f, width, height };
-    auto percentResult = percentFilter->OnProcessImage(percentCanvas, image, src, src);
-    ASSERT_NE(percentResult, nullptr);
+    auto result = filter->OnProcessImage(canvas, image, src, src);
+    ASSERT_NE(result, nullptr);
 
-    Drawing::GEPixelStretchShaderFilterParams absoluteParams;
-    absoluteParams.right = absolute;
-    auto absoluteFilter = std::make_shared<GEPixelStretchShaderFilter>(absoluteParams);
-    Drawing::CanvasInfo absoluteInfo;
-    absoluteInfo.geoWidth = nodeWidth;
-    absoluteInfo.geoHeight = height;
-    absoluteFilter->SetShaderFilterCanvasinfo(absoluteInfo);
-    auto absoluteSurface = MakeRasterSurface(width, height);
-    PixelStretchTestCanvas absoluteCanvas(absoluteSurface.get());
-    auto absoluteResult = absoluteFilter->OnProcessImage(absoluteCanvas, image, src, src);
-    ASSERT_NE(absoluteResult, nullptr);
-
-    auto percentPixels = ReadImagePixels(percentResult);
-    auto absolutePixels = ReadImagePixels(absoluteResult);
-    ASSERT_EQ(percentPixels.size(), absolutePixels.size());
-    EXPECT_EQ(percentPixels, absolutePixels);
+    auto sourcePixels = ReadImagePixels(image);
+    auto resultPixels = ReadImagePixels(result);
+    ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(width) * height);
+    ASSERT_EQ(resultPixels.size(), sourcePixels.size());
+    EXPECT_EQ(resultPixels[0], sourcePixels[0]);
+    EXPECT_EQ(resultPixels[paintedWidth - 1], sourcePixels[width - 1]);
+    EXPECT_EQ(resultPixels[paintedWidth], 0u);
+    EXPECT_EQ(resultPixels[width - 1], 0u);
 }
 
 /**
@@ -1151,7 +1207,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, InfiniteParamsSkipStretch, TestSize.Lev
 
 /**
  * @tc.name: ZeroGeometryHeightSkipsStretch
- * @tc.desc: A node height of zero alone keeps the image unstretched, so the percent conversion never divides by it.
+ * @tc.desc: A node height of zero alone keeps the image unstretched.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, ZeroGeometryHeightSkipsStretch, TestSize.Level1)

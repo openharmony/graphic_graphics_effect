@@ -225,6 +225,24 @@ GE_FACTORY_REGISTER_CUSTOM(LINEAR_GRADIENT_BLUR,
         return std::make_shared<::OHOS::Rosen::GELinearGradientBlurShaderFilter>(*params);
     })
 
+GE_FACTORY_REGISTER_CUSTOM(PIXEL_STRETCH_PERCENT,
+    [](GEEffectFactory::VisualEffectImplPtr ve) -> std::shared_ptr<::OHOS::Rosen::Drawing::IGEFilterType> {
+        if (FactoryCheckNullptr(ve.get(), "PIXEL_STRETCH_PERCENT: VisualEffectImpl")) {
+            return nullptr;
+        }
+        auto params = ve->GetParams<::OHOS::Rosen::Drawing::GEPixelStretchPercentShaderFilterParams>();
+        if (FactoryCheckNullptr(params.get(), "PIXEL_STRETCH_PERCENT: GetParams")) {
+            return nullptr;
+        }
+        ::OHOS::Rosen::Drawing::GEPixelStretchShaderFilterParams stretchParams;
+        stretchParams.left = params->left;
+        stretchParams.top = params->top;
+        stretchParams.right = params->right;
+        stretchParams.bottom = params->bottom;
+        stretchParams.tileMode = params->tileMode;
+        stretchParams.isPercent = true;
+        return std::make_shared<::OHOS::Rosen::GEPixelStretchShaderFilter>(stretchParams);
+    })
 
 /*
  * 2. Shader effects

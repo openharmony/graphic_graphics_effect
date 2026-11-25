@@ -135,6 +135,7 @@ enum class GEFilterType : int32_t {
     STICKER_EMBOSS_FILTER,
     STICKER_LASER,
     PIXEL_STRETCH,
+    PIXEL_STRETCH_PERCENT,
     MAX,
 };
 
