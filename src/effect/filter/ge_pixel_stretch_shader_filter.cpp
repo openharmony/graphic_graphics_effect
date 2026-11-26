@@ -43,13 +43,16 @@ bool GEPixelStretchShaderFilter::ValidateInput(const std::shared_ptr<Drawing::Im
     return true;
 }
 
-StretchType GEPixelStretchShaderFilter::GetStretchType() const
+StretchType GEPixelStretchShaderFilter::GetStretchType(const DeviceBands& bands) const
 {
-    if (GE_EQ(left_, 0.0f) && GE_EQ(top_, 0.0f) && GE_EQ(right_, 0.0f) && GE_EQ(bottom_, 0.0f)) {
+    if (GE_EQ(bands.left, 0.0f) && GE_EQ(bands.top, 0.0f) &&
+        GE_EQ(bands.right, 0.0f) && GE_EQ(bands.bottom, 0.0f)) {
         return StretchType::INVALID;
     }
-    bool hasPositive = GE_GNE(left_, 0.0f) || GE_GNE(top_, 0.0f) || GE_GNE(right_, 0.0f) || GE_GNE(bottom_, 0.0f);
-    bool hasNegative = GE_LNE(left_, 0.0f) || GE_LNE(top_, 0.0f) || GE_LNE(right_, 0.0f) || GE_LNE(bottom_, 0.0f);
+    bool hasPositive = GE_GNE(bands.left, 0.0f) || GE_GNE(bands.top, 0.0f) ||
+                       GE_GNE(bands.right, 0.0f) || GE_GNE(bands.bottom, 0.0f);
+    bool hasNegative = GE_LNE(bands.left, 0.0f) || GE_LNE(bands.top, 0.0f) ||
+                       GE_LNE(bands.right, 0.0f) || GE_LNE(bands.bottom, 0.0f);
     if (hasPositive && hasNegative) {
         return StretchType::INVALID;
     }
@@ -72,7 +75,7 @@ Drawing::TileMode GEPixelStretchShaderFilter::ToDrawingTileMode(int32_t tileMode
     }
 }
 
-void GEPixelStretchShaderFilter::ConvertBandsToDeviceSpace()
+GEPixelStretchShaderFilter::DeviceBands GEPixelStretchShaderFilter::ConvertBandsToDeviceSpace() const
 {
     float nodeLeft = left_;
     float nodeRight = right_;
@@ -102,10 +105,7 @@ void GEPixelStretchShaderFilter::ConvertBandsToDeviceSpace()
     bands.AddBand(nodeBottom, yAxisInDeviceX, yAxisInDeviceY);    // bottom band grows along local +y
     bands.AddBand(nodeTop, -yAxisInDeviceX, -yAxisInDeviceY);     // top band grows along local -y
 
-    left_ = bands.left;
-    right_ = bands.right;
-    top_ = bands.top;
-    bottom_ = bands.bottom;
+    return bands;
 }
 
 void GEPixelStretchShaderFilter::DeviceBands::AddBand(float amount, float directionX, float directionY)
@@ -159,17 +159,19 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::OnProcessImage(Drawi
         return image;
     }
 
-    ConvertBandsToDeviceSpace();
+    const auto bands = ConvertBandsToDeviceSpace();
 
     // Classify on device pixels: a small percent factor becomes a real stretch once multiplied by the node size.
-    auto stretchType = GetStretchType();
+    auto stretchType = GetStretchType(bands);
     if (stretchType == StretchType::INVALID) {
         return EnsureDstSizedImage(canvas, image, dst);
     }
 
     auto tileMode = ToDrawingTileMode(tileMode_);
-    return stretchType == StretchType::POSITIVE ? DrawStretchOut(surface, image, dst, tileMode)
-                                                : DrawStretchIn(canvas, surface, image, src, dst, tileMode);
+    if (stretchType == StretchType::POSITIVE) {
+        return DrawStretchOut(surface, image, dst, tileMode);
+    }
+    return DrawStretchIn(canvas, surface, image, src, dst, tileMode, bands);
 }
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::EnsureDstSizedImage(Drawing::Canvas& canvas,
@@ -214,13 +216,13 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchOut(Drawi
 
 std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
     Drawing::Canvas& canvas, Drawing::Surface* surface, const std::shared_ptr<Drawing::Image>& image,
-    const Drawing::Rect& src, const Drawing::Rect& dst, Drawing::TileMode tileMode)
+    const Drawing::Rect& src, const Drawing::Rect& dst, Drawing::TileMode tileMode, const DeviceBands& bands)
 {
     // The snapshot already lost its last row and column, and the scale ratio uses that shrunk size.
     float paintedW = src.GetWidth();
     float paintedH = src.GetHeight();
-    float scaledW = paintedW + left_ + right_;
-    float scaledH = paintedH + top_ + bottom_;
+    float scaledW = paintedW + bands.left + bands.right;
+    float scaledH = paintedH + bands.top + bands.bottom;
     if (GE_LE(scaledW, 0.0f) || GE_LE(scaledH, 0.0f)) {
         return EnsureDstSizedImage(canvas, image, dst);
     }
@@ -233,7 +235,7 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawStretchIn(
         return image;
     }
     Drawing::Matrix imageMat;
-    imageMat.SetScaleTranslate(scaleX, scaleY, -left_, -top_);
+    imageMat.SetScaleTranslate(scaleX, scaleY, -bands.left, -bands.top);
     return DrawOffscreen(
         offscreenSurface, image, tileMode, imageMat, Drawing::Rect(0.0f, 0.0f, width, height));
 }

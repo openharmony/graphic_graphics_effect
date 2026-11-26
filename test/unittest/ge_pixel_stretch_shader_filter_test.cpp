@@ -1545,5 +1545,61 @@ HWTEST_F(GEPixelStretchShaderFilterTest, EnsureDstSizedImageGuardBranches, TestS
     EXPECT_TRUE(hugeResult == image_ || hugeResult == nullptr);
 }
 
+/**
+ * @tc.name: PercentStretchReusedInstanceProducesIdenticalOutput
+ * @tc.desc: Reusing one percent filter instance twice does not re-scale bands or trigger overshrink fallback.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, PercentStretchReusedInstanceProducesIdenticalOutput, TestSize.Level1)
+{
+    constexpr int32_t width = 200;
+    constexpr int32_t height = 4;
+    constexpr int32_t halfWidth = 100;
+    constexpr float rightPercent = -0.1f;
+    std::vector<uint32_t> colors;
+    colors.insert(colors.end(), halfWidth, Drawing::Color::COLOR_RED);
+    colors.insert(colors.end(), width - halfWidth - 1, Drawing::Color::COLOR_GREEN);
+    colors.push_back(Drawing::Color::COLOR_BLACK);
+    auto image = MakeColumnStrip(colors, height);
+    ASSERT_NE(image, nullptr);
+
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = rightPercent;
+    params.isPercent = true;
+    params.tileMode = static_cast<int32_t>(Drawing::TileMode::CLAMP);
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::CanvasInfo info;
+    info.geoWidth = width;
+    info.geoHeight = height;
+    filter->SetShaderFilterCanvasinfo(info);
+
+    auto surface = MakeRasterSurface(width, height);
+    PixelStretchTestCanvas canvas(surface.get());
+    Drawing::Rect src { 0.0f, 0.0f, width, height };
+    auto first = filter->OnProcessImage(canvas, image, src, src);
+    auto second = filter->OnProcessImage(canvas, image, src, src);
+    ASSERT_NE(first, nullptr);
+    ASSERT_NE(second, nullptr);
+    EXPECT_NE(first, image);
+    EXPECT_NE(second, image);
+    EXPECT_FLOAT_EQ(filter->right_, rightPercent);
+    EXPECT_TRUE(filter->isPercent_);
+
+    auto sourcePixels = ReadImagePixels(image);
+    auto firstPixels = ReadImagePixels(first);
+    auto secondPixels = ReadImagePixels(second);
+    ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(width) * height);
+    EXPECT_EQ(firstPixels, secondPixels);
+    ASSERT_EQ(secondPixels.size(), sourcePixels.size());
+    constexpr int32_t sampleRow = 1;
+    const auto rowBase = static_cast<size_t>(sampleRow) * width;
+    EXPECT_EQ(secondPixels[rowBase + 0], sourcePixels[0]);
+    EXPECT_EQ(secondPixels[rowBase + 88], sourcePixels[0]);
+    EXPECT_EQ(secondPixels[rowBase + 91], sourcePixels[halfWidth]);
+    EXPECT_EQ(secondPixels[rowBase + 177], sourcePixels[halfWidth]);
+    EXPECT_EQ(secondPixels[rowBase + 180], sourcePixels[width - 1]);
+    EXPECT_EQ(secondPixels[rowBase + 199], sourcePixels[width - 1]);
+}
+
 } // namespace Rosen
 } // namespace OHOS
