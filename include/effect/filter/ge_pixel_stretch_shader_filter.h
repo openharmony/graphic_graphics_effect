@@ -29,12 +29,6 @@
 namespace OHOS {
 namespace Rosen {
 
-enum class StretchType {
-    INVALID,
-    POSITIVE,
-    NEGATIVE,
-};
-
 class GE_EXPORT GEPixelStretchShaderFilter : public GEShaderFilter {
 public:
     GE_EXPORT GEPixelStretchShaderFilter(const Drawing::GEPixelStretchShaderFilterParams& params);
@@ -50,36 +44,12 @@ public:
         const std::shared_ptr<Drawing::Image> image, const Drawing::Rect& src, const Drawing::Rect& dst) override;
 
 private:
-    // Accumulates one band into the device-space side its outward direction points at.
-    struct DeviceBands {
-        float left = 0.0f;
-        float right = 0.0f;
-        float top = 0.0f;
-        float bottom = 0.0f;
-
-        void AddBand(float amount, float directionX, float directionY);
-    };
-    bool ValidateInput(const std::shared_ptr<Drawing::Image>& image) const;
-    // Invalid stretch (all zero or mixed signs): return input unchanged.
-    StretchType GetStretchType(const DeviceBands& bands) const;
+    bool ResolvePixelStretch(Vector4f& pixelStretch) const;
     Drawing::TileMode ToDrawingTileMode(int32_t tileMode) const;
-    // Node-space edges -> device-space edges. Percent factors are relative to the node size, and the local +/-x and
-    // +/-y directions are mapped through the canvas matrix so scale, mirroring and 90/270 rotations keep the band on
-    // the matching screen side. The snapshot itself is handed over in device pixels.
-    DeviceBands ConvertBandsToDeviceSpace() const;
-    // Positive stretch: render into dst-sized offscreen and extend edges.
-    std::shared_ptr<Drawing::Image> DrawStretchOut(Drawing::Surface* surface,
-        const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& dst, Drawing::TileMode tileMode);
-    // Negative stretch: scale into src-sized offscreen and fill edges by TileMode.
-    std::shared_ptr<Drawing::Image> DrawStretchIn(Drawing::Canvas& canvas, Drawing::Surface* surface,
-        const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& src, const Drawing::Rect& dst,
-        Drawing::TileMode tileMode, const DeviceBands& bands);
-    std::shared_ptr<Drawing::Image> DrawOffscreen(const std::shared_ptr<Drawing::Surface>& offscreenSurface,
-        const std::shared_ptr<Drawing::Image>& image, Drawing::TileMode tileMode, const Drawing::Matrix& imageMat,
-        const Drawing::Rect& paintedRect);
-    // Early-out paths still have to hand back a dst-sized image, otherwise the caller upscales the snapshot.
-    std::shared_ptr<Drawing::Image> EnsureDstSizedImage(Drawing::Canvas& canvas,
-        const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& dst);
+    Drawing::Matrix CalcInverseRotateMatrix(const Drawing::Matrix& transMat, const Drawing::Rect& bounds) const;
+    std::shared_ptr<Drawing::Image> DrawPixelStretch(Drawing::Surface* surface,
+        const std::shared_ptr<Drawing::Image>& image, const Drawing::Rect& dst, const Drawing::Rect& bounds,
+        const Drawing::Rect& scaledBounds, const Vector4f& pixelStretch, Drawing::Matrix& inverseMat) const;
 
     float left_ = 0.0f;
     float top_ = 0.0f;

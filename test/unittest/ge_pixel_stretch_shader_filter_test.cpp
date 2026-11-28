@@ -324,7 +324,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ValidateInputWithZeroHeight, TestSize.L
 
 /**
  * @tc.name: AllZeroStretchReturnsOriginal
- * @tc.desc: All-zero stretch returns the original when dst matches src and pads to dst otherwise.
+ * @tc.desc: All-zero stretch returns the original image.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, AllZeroStretchReturnsOriginal, TestSize.Level1)
@@ -335,19 +335,15 @@ HWTEST_F(GEPixelStretchShaderFilterTest, AllZeroStretchReturnsOriginal, TestSize
     info.geoWidth = imageWidth_;
     info.geoHeight = imageHeight_;
     filter->SetShaderFilterCanvasinfo(info);
-    // A real surface keeps the early geometry bail-out out of the way, so the INVALID classification is what returns.
     auto surface = MakeRasterSurface(static_cast<int32_t>(dst_.GetWidth()), static_cast<int32_t>(dst_.GetHeight()));
     PixelStretchTestCanvas canvas(surface.get());
     EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, src_), image_);
-    auto padded = filter->OnProcessImage(canvas, image_, src_, dst_);
-    ASSERT_NE(padded, nullptr);
-    EXPECT_EQ(padded->GetWidth(), static_cast<int32_t>(dst_.GetWidth()));
-    EXPECT_EQ(padded->GetHeight(), static_cast<int32_t>(dst_.GetHeight()));
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
 }
 
 /**
  * @tc.name: MixedSignStretchReturnsOriginal
- * @tc.desc: Mixed-sign stretch returns the original when dst matches src and pads to dst otherwise.
+ * @tc.desc: Mixed-sign stretch returns the original image.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, MixedSignStretchReturnsOriginal, TestSize.Level1)
@@ -360,14 +356,10 @@ HWTEST_F(GEPixelStretchShaderFilterTest, MixedSignStretchReturnsOriginal, TestSi
     info.geoWidth = imageWidth_;
     info.geoHeight = imageHeight_;
     filter->SetShaderFilterCanvasinfo(info);
-    // A real surface keeps the early geometry bail-out out of the way, so the INVALID classification is what returns.
     auto surface = MakeRasterSurface(static_cast<int32_t>(dst_.GetWidth()), static_cast<int32_t>(dst_.GetHeight()));
     PixelStretchTestCanvas canvas(surface.get());
     EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, src_), image_);
-    auto padded = filter->OnProcessImage(canvas, image_, src_, dst_);
-    ASSERT_NE(padded, nullptr);
-    EXPECT_EQ(padded->GetWidth(), static_cast<int32_t>(dst_.GetWidth()));
-    EXPECT_EQ(padded->GetHeight(), static_cast<int32_t>(dst_.GetHeight()));
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
 }
 
 /**
@@ -619,7 +611,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInOutputSize, TestSize.Level1)
     filter->SetShaderFilterCanvasinfo(info);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
-    auto result = filter->OnProcessImage(canvas, image_, src_, dst_);
+    auto result = filter->OnProcessImage(canvas, image_, src_, src_);
     EXPECT_NE(result, nullptr);
     EXPECT_EQ(result->GetWidth(), 50);
     EXPECT_EQ(result->GetHeight(), 50);
@@ -627,7 +619,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInOutputSize, TestSize.Level1)
 
 /**
  * @tc.name: StretchInScaledWidthInvalid
- * @tc.desc: Non-positive scaled width returns original when dst matches src and pads to dst otherwise.
+ * @tc.desc: Non-positive scaled width returns the original image.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScaledWidthInvalid, TestSize.Level1)
@@ -645,15 +637,12 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScaledWidthInvalid, TestSize.L
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
     EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, src_), image_);
-    auto padded = filter->OnProcessImage(canvas, image_, src_, dst_);
-    ASSERT_NE(padded, nullptr);
-    EXPECT_EQ(padded->GetWidth(), static_cast<int32_t>(dst_.GetWidth()));
-    EXPECT_EQ(padded->GetHeight(), static_cast<int32_t>(dst_.GetHeight()));
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
 }
 
 /**
  * @tc.name: StretchInScaledHeightInvalid
- * @tc.desc: Non-positive scaled height returns original when dst matches src and pads to dst otherwise.
+ * @tc.desc: Non-positive scaled height returns the original image.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScaledHeightInvalid, TestSize.Level1)
@@ -671,10 +660,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInScaledHeightInvalid, TestSize.
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
     EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, src_), image_);
-    auto padded = filter->OnProcessImage(canvas, image_, src_, dst_);
-    ASSERT_NE(padded, nullptr);
-    EXPECT_EQ(padded->GetWidth(), static_cast<int32_t>(dst_.GetWidth()));
-    EXPECT_EQ(padded->GetHeight(), static_cast<int32_t>(dst_.GetHeight()));
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
 }
 
 /**
@@ -697,7 +683,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInPercent, TestSize.Level1)
     filter->SetShaderFilterCanvasinfo(info);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
-    auto result = filter->OnProcessImage(canvas, image_, src_, dst_);
+    auto result = filter->OnProcessImage(canvas, image_, src_, src_);
     EXPECT_NE(result, nullptr);
     EXPECT_EQ(result->GetWidth(), 50);
 }
@@ -768,11 +754,11 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ValidateInputWithEmptyImage, TestSize.L
 }
 
 /**
- * @tc.name: GetStretchTypeTopOnly
- * @tc.desc: Only the top stretch is non-zero, exercising the second equality check.
+ * @tc.name: ResolvePixelStretchTopOnly
+ * @tc.desc: Only the top stretch is non-zero, exercising the top near-zero check in ResolvePixelStretch.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, GetStretchTypeTopOnly, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ResolvePixelStretchTopOnly, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.top = 1.0f;
@@ -785,11 +771,11 @@ HWTEST_F(GEPixelStretchShaderFilterTest, GetStretchTypeTopOnly, TestSize.Level1)
 }
 
 /**
- * @tc.name: GetStretchTypeRightOnly
- * @tc.desc: Only the right stretch is non-zero, exercising the third equality check.
+ * @tc.name: ResolvePixelStretchRightOnly
+ * @tc.desc: Only the right stretch is non-zero, exercising the right near-zero check in ResolvePixelStretch.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, GetStretchTypeRightOnly, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ResolvePixelStretchRightOnly, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.right = 1.0f;
@@ -802,11 +788,11 @@ HWTEST_F(GEPixelStretchShaderFilterTest, GetStretchTypeRightOnly, TestSize.Level
 }
 
 /**
- * @tc.name: GetStretchTypeBottomOnly
- * @tc.desc: Only the bottom stretch is non-zero, exercising the fourth equality check.
+ * @tc.name: ResolvePixelStretchBottomOnly
+ * @tc.desc: Only the bottom stretch is non-zero, exercising the bottom near-zero check in ResolvePixelStretch.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, GetStretchTypeBottomOnly, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, ResolvePixelStretchBottomOnly, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.bottom = 1.0f;
@@ -837,8 +823,8 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInOffscreenCreateFailureReturnsO
     filter->SetShaderFilterCanvasinfo(info);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
-    Drawing::Rect hugeSrc { 0.0f, 0.0f, 400000.0f, 400000.0f };
-    auto result = filter->OnProcessImage(canvas, image_, hugeSrc, dst_);
+    Drawing::Rect hugeDst { 0.0f, 0.0f, 400000.0f, 400000.0f };
+    auto result = filter->OnProcessImage(canvas, image_, src_, hugeDst);
     EXPECT_TRUE(result == image_ || result == nullptr);
 }
 
@@ -1018,7 +1004,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ContentFollowsSnapshotOrigin, TestSize.
     constexpr int32_t width = 4;
     constexpr int32_t height = 3;
     constexpr int32_t snapshotLeft = 4;
-    constexpr int32_t dstWidth = 10;
+    constexpr int32_t dstWidth = width + snapshotLeft;
     auto image = MakeColumnStrip({ Drawing::Color::COLOR_RED, Drawing::Color::COLOR_GREEN, Drawing::Color::COLOR_WHITE,
                                      Drawing::Color::COLOR_BLACK },
         height);
@@ -1033,6 +1019,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ContentFollowsSnapshotOrigin, TestSize.
     info.geoWidth = width;
     info.geoHeight = height;
     info.tranX = snapshotLeft;
+    info.mat.Translate(snapshotLeft, 0.0f);
     info.materialDst = Drawing::RectF(0.0f, 0.0f, dstWidth, height);
     filter->SetShaderFilterCanvasinfo(info);
 
@@ -1125,7 +1112,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, SingleRowImageStretches, TestSize.Level
 
 /**
  * @tc.name: RotatedCanvasSkipsStretch
- * @tc.desc: A canvas matrix that is not a right-angle multiple keeps the image unstretched, matching the legacy guard.
+ * @tc.desc: A canvas matrix that is not a right-angle multiple returns the original image, matching the legacy guard.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, RotatedCanvasSkipsStretch, TestSize.Level1)
@@ -1145,20 +1132,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, RotatedCanvasSkipsStretch, TestSize.Lev
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
     Drawing::Rect dst { 0.0f, 0.0f, 60.0f, 60.0f };
-    auto result = filter->OnProcessImage(canvas, image_, src_, dst);
-    ASSERT_NE(result, nullptr);
-    // The component that applies the filter draws the result into dst, so the bail-out still has to be dst-sized.
-    EXPECT_EQ(result->GetWidth(), static_cast<int32_t>(dst.GetWidth()));
-    EXPECT_EQ(result->GetHeight(), static_cast<int32_t>(dst.GetHeight()));
-    // The snapshot keeps its own size and stays where it was captured; the rest of dst stays empty so that the
-    // neighbouring content is not covered by a smeared copy of the snapshot.
-    auto pixels = ReadImagePixels(result);
-    auto sourcePixels = ReadImagePixels(image_);
-    ASSERT_EQ(pixels.size(), static_cast<size_t>(60) * 60);
-    ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(50) * 50);
-    EXPECT_EQ(pixels[5 * 60 + 5], sourcePixels[5 * 50 + 5]);
-    EXPECT_EQ(pixels[48 * 60 + 48], sourcePixels[48 * 50 + 48]);
-    EXPECT_EQ(pixels[55 * 60 + 55], 0u);
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst), image_);
 }
 
 /**
@@ -1175,15 +1149,12 @@ HWTEST_F(GEPixelStretchShaderFilterTest, MissingGeometrySkipsStretch, TestSize.L
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
     Drawing::Rect dst { 0.0f, 0.0f, 54.0f, 50.0f };
-    auto result = filter->OnProcessImage(canvas, image_, src_, dst);
-    ASSERT_NE(result, nullptr);
-    EXPECT_EQ(result->GetWidth(), static_cast<int32_t>(dst.GetWidth()));
-    EXPECT_EQ(result->GetHeight(), static_cast<int32_t>(dst.GetHeight()));
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst), image_);
 }
 
 /**
  * @tc.name: NaNParamsSkipStretch
- * @tc.desc: A NaN stretch factor disables the filter and still returns a dst-sized image.
+ * @tc.desc: A NaN stretch factor disables the filter and returns the original image.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, NaNParamsSkipStretch, TestSize.Level1)
@@ -1199,15 +1170,12 @@ HWTEST_F(GEPixelStretchShaderFilterTest, NaNParamsSkipStretch, TestSize.Level1)
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
     EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, src_), image_);
-    auto padded = filter->OnProcessImage(canvas, image_, src_, dst_);
-    ASSERT_NE(padded, nullptr);
-    EXPECT_EQ(padded->GetWidth(), static_cast<int32_t>(dst_.GetWidth()));
-    EXPECT_EQ(padded->GetHeight(), static_cast<int32_t>(dst_.GetHeight()));
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
 }
 
 /**
  * @tc.name: InfiniteParamsSkipStretch
- * @tc.desc: An infinite stretch factor disables the filter and still returns a dst-sized image.
+ * @tc.desc: An infinite stretch factor disables the filter and returns the original image.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, InfiniteParamsSkipStretch, TestSize.Level1)
@@ -1223,10 +1191,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, InfiniteParamsSkipStretch, TestSize.Lev
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
     EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, src_), image_);
-    auto padded = filter->OnProcessImage(canvas, image_, src_, dst_);
-    ASSERT_NE(padded, nullptr);
-    EXPECT_EQ(padded->GetWidth(), static_cast<int32_t>(dst_.GetWidth()));
-    EXPECT_EQ(padded->GetHeight(), static_cast<int32_t>(dst_.GetHeight()));
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
 }
 
 /**
@@ -1246,10 +1211,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ZeroGeometryHeightSkipsStretch, TestSiz
 
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
-    auto result = filter->OnProcessImage(canvas, image_, src_, dst_);
-    ASSERT_NE(result, nullptr);
-    EXPECT_EQ(result->GetWidth(), static_cast<int32_t>(dst_.GetWidth()));
-    EXPECT_EQ(result->GetHeight(), static_cast<int32_t>(dst_.GetHeight()));
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
 }
 
 /**
@@ -1322,12 +1284,13 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsBandsToRotatedAxis, TestSi
     params.right = -10.0f; // -10.0f: 10 node pixels along local +x, which is device +y after the rotation
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
     Drawing::CanvasInfo info;
-    info.geoWidth = width;
-    info.geoHeight = height;
+    info.geoWidth = height;
+    info.geoHeight = width;
     info.mat.Set(Drawing::Matrix::SCALE_X, 0.0f);   // 90 degree rotation
     info.mat.Set(Drawing::Matrix::SKEW_X, -1.0f);
     info.mat.Set(Drawing::Matrix::SKEW_Y, 1.0f);
     info.mat.Set(Drawing::Matrix::SCALE_Y, 0.0f);
+    info.mat.Set(Drawing::Matrix::TRANS_X, static_cast<float>(width));
     filter->SetShaderFilterCanvasinfo(info);
 
     auto surface = MakeRasterSurface(width, height);
@@ -1377,7 +1340,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsRightBandOnMirroredCanvas,
     Drawing::CanvasInfo info;
     info.geoWidth = width;
     info.geoHeight = height;
-    info.mat.SetScaleTranslate(-1.0f, 1.0f, 0.0f, 0.0f); // horizontal mirror
+    info.mat.SetScaleTranslate(-1.0f, 1.0f, static_cast<float>(width), 0.0f); // horizontal mirror
     filter->SetShaderFilterCanvasinfo(info);
 
     auto surface = MakeRasterSurface(width, height);
@@ -1443,7 +1406,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInMapsTopBandToDeviceTop, TestSi
 
 /**
  * @tc.name: PartialShearCanvasSkipsStretch
- * @tc.desc: Non-zero skew on a single axis or single zero scale axis fails axis-aligned check and pads to dst.
+ * @tc.desc: Non-zero skew on a single axis or a singular matrix returns the original image.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, PartialShearCanvasSkipsStretch, TestSize.Level1)
@@ -1454,7 +1417,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, PartialShearCanvasSkipsStretch, TestSiz
     PixelStretchTestCanvas canvas(surface.get());
     Drawing::Rect dst { 0.0f, 0.0f, 60.0f, 50.0f };
 
-    // skewX == 0, skewY != 0 (fails first axis-aligned clause and second clause)
+    // skewX == 0, skewY != 0 (fails skewY 0/1/-1 check)
     auto shearFilter = std::make_shared<GEPixelStretchShaderFilter>(params);
     Drawing::CanvasInfo shearInfo;
     shearInfo.geoWidth = imageWidth_;
@@ -1464,23 +1427,19 @@ HWTEST_F(GEPixelStretchShaderFilterTest, PartialShearCanvasSkipsStretch, TestSiz
     shearInfo.mat.Set(Drawing::Matrix::SKEW_Y, 0.5f);
     shearInfo.mat.Set(Drawing::Matrix::SCALE_Y, 1.0f);
     shearFilter->SetShaderFilterCanvasinfo(shearInfo);
-    auto shearResult = shearFilter->OnProcessImage(canvas, image_, src_, dst);
-    ASSERT_NE(shearResult, nullptr);
-    EXPECT_EQ(shearResult->GetWidth(), 60);
+    EXPECT_EQ(shearFilter->OnProcessImage(canvas, image_, src_, dst), image_);
 
-    // scaleX == 0, scaleY != 0 with non-zero skew (exercises second && right-hand false)
-    auto partialScaleFilter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    Drawing::CanvasInfo scaleInfo;
-    scaleInfo.geoWidth = imageWidth_;
-    scaleInfo.geoHeight = imageHeight_;
-    scaleInfo.mat.Set(Drawing::Matrix::SCALE_X, 0.0f);
-    scaleInfo.mat.Set(Drawing::Matrix::SKEW_X, 1.0f);
-    scaleInfo.mat.Set(Drawing::Matrix::SKEW_Y, 0.0f);
-    scaleInfo.mat.Set(Drawing::Matrix::SCALE_Y, 1.0f);
-    partialScaleFilter->SetShaderFilterCanvasinfo(scaleInfo);
-    auto scaleResult = partialScaleFilter->OnProcessImage(canvas, image_, src_, dst);
-    ASSERT_NE(scaleResult, nullptr);
-    EXPECT_EQ(scaleResult->GetWidth(), 60);
+    // scaleX == 0, scaleY != 0 with skewY == 0 (singular matrix fails Invert)
+    auto singularFilter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::CanvasInfo singularInfo;
+    singularInfo.geoWidth = imageWidth_;
+    singularInfo.geoHeight = imageHeight_;
+    singularInfo.mat.Set(Drawing::Matrix::SCALE_X, 0.0f);
+    singularInfo.mat.Set(Drawing::Matrix::SKEW_X, 1.0f);
+    singularInfo.mat.Set(Drawing::Matrix::SKEW_Y, 0.0f);
+    singularInfo.mat.Set(Drawing::Matrix::SCALE_Y, 1.0f);
+    singularFilter->SetShaderFilterCanvasinfo(singularInfo);
+    EXPECT_EQ(singularFilter->OnProcessImage(canvas, image_, src_, dst), image_);
 }
 
 /**
@@ -1513,36 +1472,24 @@ HWTEST_F(GEPixelStretchShaderFilterTest, NegativeBottomOnlyStretchesIn, TestSize
 }
 
 /**
- * @tc.name: EnsureDstSizedImageGuardBranches
- * @tc.desc: EnsureDstSizedImage handles null surface, empty dst, height-only mismatch, and allocation failure.
+ * @tc.name: DisjointClipBoundsReturnsOriginal
+ * @tc.desc: Clip bounds that do not intersect node bounds return the original image.
  * @tc.type: FUNC
  */
-HWTEST_F(GEPixelStretchShaderFilterTest, EnsureDstSizedImageGuardBranches, TestSize.Level1)
+HWTEST_F(GEPixelStretchShaderFilterTest, DisjointClipBoundsReturnsOriginal, TestSize.Level1)
 {
     Drawing::GEPixelStretchShaderFilterParams params;
     params.right = 4.0f;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
-    // Leave geoWidth/geoHeight at 0 so OnProcessImage routes directly to EnsureDstSizedImage.
-    EXPECT_EQ(filter->OnProcessImage(noSurfaceCanvas_, image_, src_, dst_), image_);
+    Drawing::CanvasInfo info;
+    info.geoWidth = imageWidth_;
+    info.geoHeight = imageHeight_;
+    info.tranX = 100.0f;
+    filter->SetShaderFilterCanvasinfo(info);
 
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
-    Drawing::Rect zeroWidthDst { 0.0f, 0.0f, 0.0f, 50.0f };
-    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, zeroWidthDst), image_);
-    Drawing::Rect zeroHeightDst { 0.0f, 0.0f, 50.0f, 0.0f };
-    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, zeroHeightDst), image_);
-
-    // Same width as image_ (50) but taller height (60) exercises dstWidth == imageW && dstHeight != imageH.
-    Drawing::Rect tallerDst { 0.0f, 0.0f, 50.0f, 60.0f };
-    auto tallerResult = filter->OnProcessImage(canvas, image_, src_, tallerDst);
-    ASSERT_NE(tallerResult, nullptr);
-    EXPECT_EQ(tallerResult->GetWidth(), 50);
-    EXPECT_EQ(tallerResult->GetHeight(), 60);
-
-    // Oversized dst triggers MakeSurface == nullptr fallback.
-    Drawing::Rect hugeDst { 0.0f, 0.0f, 400000.0f, 400000.0f };
-    auto hugeResult = filter->OnProcessImage(canvas, image_, src_, hugeDst);
-    EXPECT_TRUE(hugeResult == image_ || hugeResult == nullptr);
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
 }
 
 /**
@@ -1599,6 +1546,182 @@ HWTEST_F(GEPixelStretchShaderFilterTest, PercentStretchReusedInstanceProducesIde
     EXPECT_EQ(secondPixels[rowBase + 177], sourcePixels[halfWidth]);
     EXPECT_EQ(secondPixels[rowBase + 180], sourcePixels[width - 1]);
     EXPECT_EQ(secondPixels[rowBase + 199], sourcePixels[width - 1]);
+}
+
+/**
+ * @tc.name: MixedSignAndNonFiniteBranchesReturnOriginal
+ * @tc.desc: Non-finite top/right/bottom and every mixed-sign axis combination return the original image.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, MixedSignAndNonFiniteBranchesReturnOriginal, TestSize.Level1)
+{
+    auto surface = MakeRasterSurface(80, 80);
+    PixelStretchTestCanvas canvas(surface.get());
+    Drawing::CanvasInfo info;
+    info.geoWidth = imageWidth_;
+    info.geoHeight = imageHeight_;
+    info.materialDst = dst_;
+
+    const float nanVal = std::numeric_limits<float>::quiet_NaN();
+    for (int i = 0; i < 3; ++i) {
+        Drawing::GEPixelStretchShaderFilterParams nanParams;
+        if (i == 0) {
+            nanParams.top = nanVal;
+        } else if (i == 1) {
+            nanParams.right = nanVal;
+        } else {
+            nanParams.bottom = nanVal;
+        }
+        auto filter = std::make_shared<GEPixelStretchShaderFilter>(nanParams);
+        filter->SetShaderFilterCanvasinfo(info);
+        EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
+    }
+
+    const Drawing::GEPixelStretchShaderFilterParams mixedCases[] = {
+        { -2.0f, 2.0f, 0.0f, 0.0f, 0, false },
+        { -2.0f, 0.0f, 2.0f, 0.0f, 0, false },
+        { -2.0f, 0.0f, 0.0f, 2.0f, 0, false },
+        { 2.0f, -2.0f, 0.0f, 0.0f, 0, false },
+        { 2.0f, 0.0f, -2.0f, 0.0f, 0, false },
+        { 2.0f, 0.0f, 0.0f, -2.0f, 0, false },
+    };
+    for (const auto& params : mixedCases) {
+        auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+        filter->SetShaderFilterCanvasinfo(info);
+        EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
+    }
+}
+
+/**
+ * @tc.name: Rotated270AndScaled90Branches
+ * @tc.desc: 270-degree rotation passes skewY == -1 check; 2x scaled 90-degree rotation triggers skewY guard.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, Rotated270AndScaled90Branches, TestSize.Level1)
+{
+    auto surface = MakeRasterSurface(80, 80);
+    PixelStretchTestCanvas canvas(surface.get());
+
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = 4.0f;
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+
+    Drawing::CanvasInfo rot270Info;
+    rot270Info.geoWidth = imageWidth_;
+    rot270Info.geoHeight = imageHeight_;
+    rot270Info.mat.Rotate(270.0f, 25.0f, 25.0f);
+    rot270Info.materialDst = dst_;
+    filter->SetShaderFilterCanvasinfo(rot270Info);
+    auto rotated = filter->OnProcessImage(canvas, image_, src_, dst_);
+    ASSERT_NE(rotated, nullptr);
+    EXPECT_NE(rotated, image_);
+
+    Drawing::CanvasInfo scaled90Info;
+    scaled90Info.geoWidth = imageWidth_;
+    scaled90Info.geoHeight = imageHeight_;
+    scaled90Info.mat.SetMatrix(0.0f, -2.0f, 100.0f, 2.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+    scaled90Info.materialDst = dst_;
+    filter->SetShaderFilterCanvasinfo(scaled90Info);
+    EXPECT_EQ(filter->OnProcessImage(canvas, image_, src_, dst_), image_);
+}
+
+/**
+ * @tc.name: PositiveStretchAxisOrBranchesDrawDst
+ * @tc.desc: Top-only, right-only, and bottom-only positive stretches each enter the positive DrawPixelStretch branch.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, PositiveStretchAxisOrBranchesDrawDst, TestSize.Level1)
+{
+    auto image = MakeColumnStrip(std::vector<uint32_t>(20, Drawing::Color::COLOR_RED), 20);
+    ASSERT_NE(image, nullptr);
+    Drawing::Rect src { 0.0f, 0.0f, 20.0f, 20.0f };
+    Drawing::Rect dst { -4.0f, -4.0f, 24.0f, 24.0f };
+    auto surface = MakeRasterSurface(28, 28);
+    PixelStretchTestCanvas canvas(surface.get());
+
+    Drawing::CanvasInfo info;
+    info.geoWidth = 20.0f;
+    info.geoHeight = 20.0f;
+    info.materialDst = dst;
+
+    const Drawing::GEPixelStretchShaderFilterParams axisCases[] = {
+        { 0.0f, 4.0f, 0.0f, 0.0f, static_cast<int32_t>(Drawing::TileMode::CLAMP), false },
+        { 0.0f, 0.0f, 4.0f, 0.0f, static_cast<int32_t>(Drawing::TileMode::CLAMP), false },
+        { 0.0f, 0.0f, 0.0f, 4.0f, static_cast<int32_t>(Drawing::TileMode::CLAMP), false },
+    };
+    for (const auto& params : axisCases) {
+        auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+        filter->SetShaderFilterCanvasinfo(info);
+        auto result = filter->OnProcessImage(canvas, image, src, dst);
+        ASSERT_NE(result, nullptr);
+        EXPECT_NE(result, image);
+        EXPECT_EQ(result->GetWidth(), 28);
+        EXPECT_EQ(result->GetHeight(), 28);
+    }
+}
+
+/**
+ * @tc.name: StretchInPlacesContentAtMaterialDstOffset
+ * @tc.desc: Negative stretch honors non-zero materialDst translation when placing stretched pixels into dst.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, StretchInPlacesContentAtMaterialDstOffset, TestSize.Level1)
+{
+    constexpr int32_t width = 20;
+    constexpr int32_t height = 4;
+    std::vector<uint32_t> colors(10, Drawing::Color::COLOR_RED);
+    colors.insert(colors.end(), 9, Drawing::Color::COLOR_GREEN);
+    colors.push_back(Drawing::Color::COLOR_BLACK);
+    auto image = MakeColumnStrip(colors, height);
+    ASSERT_NE(image, nullptr);
+
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = -2.0f;
+    params.tileMode = static_cast<int32_t>(Drawing::TileMode::CLAMP);
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+
+    Drawing::Rect src { 0.0f, 0.0f, width, height };
+    Drawing::Rect dst { 5.0f, 3.0f, 5.0f + width, 3.0f + height };
+    Drawing::CanvasInfo info;
+    info.geoWidth = width;
+    info.geoHeight = height;
+    info.tranX = 5.0f;
+    info.tranY = 3.0f;
+    info.mat.Translate(5.0f, 3.0f);
+    info.materialDst = dst;
+    filter->SetShaderFilterCanvasinfo(info);
+
+    auto surface = MakeRasterSurface(width, height);
+    PixelStretchTestCanvas canvas(surface.get());
+    auto result = filter->OnProcessImage(canvas, image, src, dst);
+    ASSERT_NE(result, nullptr);
+    EXPECT_NE(result, image);
+    EXPECT_EQ(result->GetWidth(), width);
+    EXPECT_EQ(result->GetHeight(), height);
+
+    auto srcPixels = ReadImagePixels(image);
+    auto dstPixels = ReadImagePixels(result);
+    ASSERT_EQ(dstPixels.size(), static_cast<size_t>(width) * height);
+    EXPECT_EQ(dstPixels[0], srcPixels[0]);
+    EXPECT_EQ(dstPixels[18], srcPixels[width - 1]);
+    EXPECT_EQ(dstPixels[19], srcPixels[width - 1]);
+}
+
+/**
+ * @tc.name: CalcInverseRotateMatrixSingularMatrixFallsBack
+ * @tc.desc: Singular matrix in CalcInverseRotateMatrix hits the invert failure branch and returns identity.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, CalcInverseRotateMatrixSingularMatrixFallsBack, TestSize.Level1)
+{
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = 4.0f;
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::Matrix singularMat;
+    singularMat.SetScale(0.0f, 0.0f);
+    Drawing::Rect bounds(0.0f, 0.0f, imageWidth_, imageHeight_);
+    Drawing::Matrix inverseMat = filter->CalcInverseRotateMatrix(singularMat, bounds);
+    EXPECT_TRUE(inverseMat.IsIdentity());
 }
 
 } // namespace Rosen
