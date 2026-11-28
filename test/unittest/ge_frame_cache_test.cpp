@@ -219,6 +219,29 @@ HWTEST_F(GEFrameCacheTest, FrameCacheStore_ContainerCache_UpdateAndInvalidate, T
 }
 
 /**
+ * @tc.name: FrameCacheStore_UpdateContainerCache_NullImage_NoUpdate
+ * @tc.desc: Verify UpdateContainerCache skips update when image is nullptr and keeps existing cache intact
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEFrameCacheTest, FrameCacheStore_UpdateContainerCache_NullImage_NoUpdate, TestSize.Level1)
+{
+    GEFrameCacheStore store;
+    store.UpdateContainerCache(111u, 222u, nullptr, 2);
+    EXPECT_FALSE(store.IsContainerCacheValid());
+
+    auto image = std::make_shared<Drawing::Image>();
+    store.UpdateContainerCache(42u, 99u, image, 3);
+    EXPECT_TRUE(store.IsContainerCacheValid());
+
+    store.UpdateContainerCache(111u, 222u, nullptr, 2);
+    EXPECT_TRUE(store.IsContainerCacheValid());
+    EXPECT_EQ(store.GetContainerCache().paramHash, 42u);
+    EXPECT_EQ(store.GetContainerCache().canvasHash, 99u);
+    EXPECT_EQ(store.GetContainerCache().cachedImage, image);
+    EXPECT_EQ(store.GetContainerCache().remainingSkipFrames, 3u);
+}
+
+/**
  * @tc.name: FrameCacheStore_EffectCache_GetUpdateInvalidate
  * @tc.desc: Verify GetEffectCache, UpdateEffectCache, and InvalidateEffectCaches
  * @tc.type: FUNC
