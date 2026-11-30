@@ -35,7 +35,7 @@ std::shared_ptr<Drawing::Image> GELightUpEffectShaderFilter::OnProcessImage(Draw
     const std::shared_ptr<Drawing::Image> image, const Drawing::Rect& src, const Drawing::Rect& dst)
 {
     if (!image) {
-        LOGD("GELightUpEffectShaderFilter::input image is null");
+        LOGE("GELightUpEffectShaderFilter::input image is null");
         return image;
     }
     if (!GE_GE(value_, 0.0f) || !GE_LNE(value_, 1.0f)) {
@@ -43,7 +43,7 @@ std::shared_ptr<Drawing::Image> GELightUpEffectShaderFilter::OnProcessImage(Draw
         return image;
     }
     if (!g_lightUpEffect) {
-        LOGD("GELightUpEffectShaderFilter::lightUpEffect is null");
+        LOGE("GELightUpEffectShaderFilter::lightUpEffect is null");
         return image;
     }
     Drawing::RuntimeShaderBuilder builder(g_lightUpEffect);
@@ -58,7 +58,7 @@ std::shared_ptr<Drawing::Image> GELightUpEffectShaderFilter::OnProcessImage(Draw
     auto outImage = builder.MakeImage(nullptr, nullptr, image->GetImageInfo(), false);
 #endif
     if (outImage == nullptr) {
-        LOGD("GELightUpEffectShaderFilter::OnProcessImage MakeImage failed");
+        LOGE("GELightUpEffectShaderFilter::OnProcessImage MakeImage failed");
         return image;
     }
     return outImage;
@@ -101,7 +101,7 @@ bool GELightUpEffectShaderFilter::InitLightUpEffect()
     )");
     g_lightUpEffect = GECreateRuntimeEffectForShader(lightUpString);
     if (g_lightUpEffect == nullptr) {
-        LOGD("GELightUpEffectShaderFilter::InitLightUpEffect effect create failed");
+        LOGE("GELightUpEffectShaderFilter::InitLightUpEffect effect create failed");
         return false;
     }
     return true;
