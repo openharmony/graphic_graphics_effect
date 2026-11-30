@@ -36,6 +36,9 @@ constexpr const char* GE_SHADER_DIAGNOSTICS_OUT_DIR = "/data/service/el0/render_
  *   property "persist.sys.graphic.geShaderDiagnosticsEnabled" (set to "1" to enable)
  * - When diagnostics are disabled (default), this function forwards directly to
  *   Drawing::RuntimeEffect::CreateForShader with minimal overhead (a static bool check).
+ * - Shader naming: the created effect always carries a runtime shader name in the
+ *   form "fileName:line" derived from srcLoc (any caller-supplied RuntimeEffectOptions
+ *   name is overridden), so each shader can be identified by its source location.
  *
  * @param shaderSrc The shader source code string
  * @param srcLoc Source location captured at call site (default: GESourceLocation::Current())
@@ -62,7 +65,9 @@ GE_EXPORT std::shared_ptr<Drawing::RuntimeEffect> GECreateRuntimeEffectForShader
 /**
  * @brief Overload that accepts RuntimeEffectOptions.
  *
- * Same diagnostics behavior as the two-parameter version above.
+ * Same diagnostics and shader-naming behavior as the two-parameter version above
+ * (the caller-supplied options.name is overridden with the "fileName:line" name
+ * derived from srcLoc).
  *
  * @param shaderSrc The shader source code string
  * @param options RuntimeEffectOptions (forceNoInline, useAF, useHighpLocalCoords)

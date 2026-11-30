@@ -15,12 +15,18 @@
 #include "ge_shader_filter.h"
 #include "ge_trace.h"
 
+#include "util/ge_trace3d.h"
+
 namespace OHOS {
 namespace Rosen {
 
 std::shared_ptr<Drawing::Image> GEShaderFilter::ProcessImage(Drawing::Canvas& canvas,
     const std::shared_ptr<Drawing::Image> image, const Drawing::Rect& src, const Drawing::Rect& dst)
 {
+    if (auto *trace3dApi = GETrace3DCoreInit(); trace3dApi) {
+        GETrace3DDebugScopeTrackShaderFilter(trace3dApi, *this);
+    }
+
     GE_TRACE_NAME_FMT("GEShaderFilter::ProcessImage, Type: %s, dst Rect Width: %g, Height: %g",
         TypeName().data(), dst.GetWidth(), dst.GetHeight());
     return OnProcessImage(canvas, image, src, dst);

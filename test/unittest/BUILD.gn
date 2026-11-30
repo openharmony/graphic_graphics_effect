@@ -167,6 +167,7 @@ ohos_source_set("graphics_effect_test_src") {
     "${graphics_effect_root}/src/util/ge_system_properties.cpp",
     "${graphics_effect_root}/src/util/ge_tone_mapping_helper.cpp",
     "${graphics_effect_root}/src/util/ge_transform_helper.cpp",
+    "${graphics_effect_root}/src/util/ge_trace3d.cpp",
     "${graphics_effect_root}/src/ext/ge_external_dynamic_loader.cpp",
     "${graphics_effect_root}/src/ext/gex_marshalling_helper.cpp",
   ]
@@ -201,6 +202,7 @@ ohos_source_set("graphics_effect_test_src") {
   }
 
   external_deps += [ "openssl:libcrypto_shared" ]
+  external_deps += [ "graphic_2d:trace3d_api_core" ]
 
   part_name = "graphics_effect"
   subsystem_name = "graphic"
