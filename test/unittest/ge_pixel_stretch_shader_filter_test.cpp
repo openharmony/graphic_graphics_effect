@@ -48,12 +48,12 @@ private:
 
 std::shared_ptr<Drawing::Surface> MakeRasterSurface(int width, int height)
 {
-    auto surface = std::make_shared<Drawing::Surface>();
-    Drawing::Bitmap bmp;
-    Drawing::BitmapFormat format { Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_OPAQUE };
-    bmp.Build(width, height, format);
-    bmp.ClearWithColor(Drawing::Color::COLOR_BLUE);
-    surface->Bind(bmp);
+    Drawing::ImageInfo info(width, height, Drawing::ColorType::COLORTYPE_RGBA_8888,
+        Drawing::AlphaType::ALPHATYPE_PREMUL);
+    auto surface = Drawing::Surface::MakeRaster(info);
+    if (surface != nullptr && surface->GetCanvas() != nullptr) {
+        surface->GetCanvas()->Clear(Drawing::Color::COLOR_BLUE);
+    }
     return surface;
 }
 
@@ -99,7 +99,7 @@ std::vector<uint32_t> ReadImagePixels(const std::shared_ptr<Drawing::Image>& ima
     const int32_t height = image->GetHeight();
     std::vector<uint32_t> pixels(static_cast<size_t>(width) * height, 0);
     Drawing::ImageInfo info(width, height, Drawing::ColorType::COLORTYPE_RGBA_8888,
-        Drawing::AlphaType::ALPHATYPE_OPAQUE);
+        Drawing::AlphaType::ALPHATYPE_PREMUL);
     if (!image->ReadPixels(info, pixels.data(), width * sizeof(uint32_t), 0, 0)) {
         return {};
     }
@@ -114,7 +114,7 @@ public:
     void SetUp() override;
     void TearDown() override;
 
-    static inline Drawing::Canvas noSurfaceCanvas_;
+    Drawing::Canvas noSurfaceCanvas_;
     std::shared_ptr<Drawing::Image> image_ { nullptr };
     Drawing::Rect src_ { 0.0f, 0.0f, 50.0f, 50.0f };
     Drawing::Rect dst_ { -10.0f, -10.0f, 70.0f, 70.0f };
@@ -128,8 +128,6 @@ void GEPixelStretchShaderFilterTest::TearDownTestCase() {}
 
 void GEPixelStretchShaderFilterTest::SetUp()
 {
-    noSurfaceCanvas_.Restore();
-
     Drawing::Bitmap bmp;
     Drawing::BitmapFormat format { Drawing::COLORTYPE_RGBA_8888, Drawing::ALPHATYPE_OPAQUE };
     bmp.Build(imageWidth_, imageHeight_, format);
@@ -732,7 +730,8 @@ HWTEST_F(GEPixelStretchShaderFilterTest, OffscreenCreateFailureReturnsOriginal, 
     filter->SetShaderFilterCanvasinfo(info);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
-    Drawing::Rect hugeDst { -100000.0f, -100000.0f, 400000.0f, 400000.0f };
+    constexpr float hugeSpan = 1000000000.0f;
+    Drawing::Rect hugeDst { -100000.0f, -100000.0f, hugeSpan, hugeSpan };
     auto result = filter->OnProcessImage(canvas, image_, src_, hugeDst);
     EXPECT_TRUE(result == image_ || result == nullptr);
 }
@@ -823,7 +822,8 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInOffscreenCreateFailureReturnsO
     filter->SetShaderFilterCanvasinfo(info);
     auto surface = MakeRasterSurface(80, 80);
     PixelStretchTestCanvas canvas(surface.get());
-    Drawing::Rect hugeDst { 0.0f, 0.0f, 400000.0f, 400000.0f };
+    constexpr float hugeSpan = 1000000000.0f;
+    Drawing::Rect hugeDst { 0.0f, 0.0f, hugeSpan, hugeSpan };
     auto result = filter->OnProcessImage(canvas, image_, src_, hugeDst);
     EXPECT_TRUE(result == image_ || result == nullptr);
 }
@@ -951,19 +951,20 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInCoversWholeSnapshot, TestSize.
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, NearestSamplingRepeatsWholeColumns, TestSize.Level1)
 {
-    constexpr int32_t width = 8;
+    constexpr int32_t width = 9;
     constexpr int32_t height = 3;
     auto image = MakeColumnStrip({ Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_WHITE,
                                      Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_WHITE,
                                      Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_WHITE,
-                                     Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_WHITE },
+                                     Drawing::Color::COLOR_BLACK, Drawing::Color::COLOR_WHITE,
+                                     Drawing::Color::COLOR_BLACK },
         height);
     ASSERT_NE(image, nullptr);
     auto sourcePixels = ReadImagePixels(image);
     ASSERT_EQ(sourcePixels.size(), static_cast<size_t>(width) * height);
 
     Drawing::GEPixelStretchShaderFilterParams params;
-    params.right = -4.0f;
+    params.right = -3.0f;
     auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
     Drawing::CanvasInfo info;
     info.geoWidth = width;
@@ -979,17 +980,19 @@ HWTEST_F(GEPixelStretchShaderFilterTest, NearestSamplingRepeatsWholeColumns, Tes
     auto resultPixels = ReadImagePixels(result);
     ASSERT_EQ(resultPixels.size(), static_cast<size_t>(width) * height);
 
-    // Src 8 columns, painted width 8, right -4: the content shrinks to half, so every second source column survives
-    // and the trailing columns are clamped to the last source column.
+    // Src 9 columns, painted width 9, right -3: content shrinks by 6/9 (centers map to 0.75, 2.25, 3.75, 5.25, 6.75,
+    // 8.25, strictly inside columns 0, 2, 3, 5, 6, 8) and trailing columns clamp to source column 8.
     EXPECT_EQ(resultPixels[0], sourcePixels[0]);
     EXPECT_EQ(resultPixels[1], sourcePixels[2]);
-    EXPECT_EQ(resultPixels[2], sourcePixels[4]);
-    EXPECT_EQ(resultPixels[3], sourcePixels[6]);
-    EXPECT_EQ(resultPixels[4], sourcePixels[7]);
-    EXPECT_EQ(resultPixels[7], sourcePixels[7]);
-    // NEAREST never blends, so every pixel is either one of the source colours or the unpainted trailing column.
+    EXPECT_EQ(resultPixels[2], sourcePixels[3]);
+    EXPECT_EQ(resultPixels[3], sourcePixels[5]);
+    EXPECT_EQ(resultPixels[4], sourcePixels[6]);
+    EXPECT_EQ(resultPixels[5], sourcePixels[8]);
+    EXPECT_EQ(resultPixels[6], sourcePixels[8]);
+    EXPECT_EQ(resultPixels[8], sourcePixels[8]);
+    // NEAREST never blends, so every pixel matches one of the alternating source colours.
     for (auto pixel : resultPixels) {
-        EXPECT_TRUE(pixel == 0u || pixel == Drawing::Color::COLOR_BLACK || pixel == Drawing::Color::COLOR_WHITE);
+        EXPECT_TRUE(pixel == sourcePixels[0] || pixel == sourcePixels[1]);
     }
 }
 
