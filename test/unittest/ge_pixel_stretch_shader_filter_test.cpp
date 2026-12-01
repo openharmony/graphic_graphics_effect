@@ -755,7 +755,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, TileModeRepeatStretchOut, TestSize.Leve
 
 /**
  * @tc.name: OffscreenCreateFailureReturnsOriginal
- * @tc.desc: Offscreen allocation failure returns the original image.
+ * @tc.desc: Offscreen allocation failure returns nullptr so callers can skip drawing.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, OffscreenCreateFailureReturnsOriginal, TestSize.Level1)
@@ -775,7 +775,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, OffscreenCreateFailureReturnsOriginal, 
     constexpr float hugeSpan = 1000000000.0f;
     Drawing::Rect hugeDst { -100000.0f, -100000.0f, hugeSpan, hugeSpan };
     auto result = filter->OnProcessImage(canvas, image_, src_, hugeDst);
-    EXPECT_TRUE(result == image_ || result == nullptr);
+    EXPECT_EQ(result, nullptr);
 }
 
 /**
@@ -847,7 +847,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, ResolvePixelStretchBottomOnly, TestSize
 
 /**
  * @tc.name: StretchInOffscreenCreateFailureReturnsOriginal
- * @tc.desc: Negative stretch whose offscreen surface cannot be created returns the original image.
+ * @tc.desc: Negative stretch whose offscreen surface cannot be created returns nullptr.
  * @tc.type: FUNC
  */
 HWTEST_F(GEPixelStretchShaderFilterTest, StretchInOffscreenCreateFailureReturnsOriginal, TestSize.Level1)
@@ -867,7 +867,7 @@ HWTEST_F(GEPixelStretchShaderFilterTest, StretchInOffscreenCreateFailureReturnsO
     constexpr float hugeSpan = 1000000000.0f;
     Drawing::Rect hugeDst { 0.0f, 0.0f, hugeSpan, hugeSpan };
     auto result = filter->OnProcessImage(canvas, image_, src_, hugeDst);
-    EXPECT_TRUE(result == image_ || result == nullptr);
+    EXPECT_EQ(result, nullptr);
 }
 
 /**
@@ -1767,6 +1767,44 @@ HWTEST_F(GEPixelStretchShaderFilterTest, CalcInverseRotateMatrixSingularMatrixFa
     Drawing::Rect bounds(0.0f, 0.0f, imageWidth_, imageHeight_);
     Drawing::Matrix inverseMat = filter->CalcInverseRotateMatrix(singularMat, bounds);
     EXPECT_TRUE(inverseMat.IsIdentity());
+}
+
+/**
+ * @tc.name: OffscreenMakeSurfaceFailureReturnsNull
+ * @tc.desc: When MakeSurface fails under valid normal dst dimensions, OnProcessImage returns nullptr instead of src.
+ * @tc.type: FUNC
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, OffscreenMakeSurfaceFailureReturnsNull, TestSize.Level1)
+{
+    constexpr int32_t width = 100;
+    constexpr int32_t height = 100;
+    constexpr float rightStretch = 20.0f;
+    auto sourceSurface = MakeRasterSurface(width, height);
+    ASSERT_NE(sourceSurface, nullptr);
+    auto sourceImage = sourceSurface->GetImageSnapshot();
+    ASSERT_NE(sourceImage, nullptr);
+
+    Drawing::GEPixelStretchShaderFilterParams params;
+    params.right = rightStretch;
+    auto filter = std::make_shared<GEPixelStretchShaderFilter>(params);
+    Drawing::CanvasInfo info;
+    info.geoWidth = width;
+    info.geoHeight = height;
+    info.materialDst = Drawing::RectF(0.0f, 0.0f, width + rightStretch, height);
+    filter->SetShaderFilterCanvasinfo(info);
+
+    Drawing::Surface unbackedSurface;
+    PixelStretchTestCanvas failCanvas(&unbackedSurface);
+    Drawing::Rect src { 0.0f, 0.0f, width, height };
+    Drawing::Rect dst { 0.0f, 0.0f, width + rightStretch, height };
+    EXPECT_EQ(filter->OnProcessImage(failCanvas, sourceImage, src, dst), nullptr);
+
+    auto validSurface = MakeRasterSurface(width + static_cast<int32_t>(rightStretch), height);
+    ASSERT_NE(validSurface, nullptr);
+    PixelStretchTestCanvas validCanvas(validSurface.get());
+    auto controlResult = filter->OnProcessImage(validCanvas, sourceImage, src, dst);
+    ASSERT_NE(controlResult, nullptr);
+    EXPECT_EQ(controlResult->GetWidth(), width + static_cast<int32_t>(rightStretch));
 }
 
 } // namespace Rosen

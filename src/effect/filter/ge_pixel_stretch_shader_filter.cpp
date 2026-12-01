@@ -154,11 +154,11 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawPixelStretch(Dra
     int32_t height = static_cast<int32_t>(std::ceil(dst.GetHeight()));
     auto offscreenSurface = surface->MakeSurface(width, height);
     if (offscreenSurface == nullptr) {
-        return image;
+        return nullptr;
     }
     auto offscreenCanvas = offscreenSurface->GetCanvas();
     if (offscreenCanvas == nullptr) {
-        return image;
+        return nullptr;
     }
 
     Drawing::Matrix offscreenMat = canvasInfo_.mat;
