@@ -2925,11 +2925,16 @@ GE_PARAMS_FIELD_ACCESSOR(GEPixelMapMaskParams, image, PIXEL_MAP_MASK_IMAGE, Pixe
 GE_PARAMS_FIELD_ACCESSOR(GEPixelMapMaskParams, src, PIXEL_MAP_MASK_SRC, PixelMapMask_Src);
 GE_PARAMS_FIELD_ACCESSOR(GEPixelMapMaskParams, dst, PIXEL_MAP_MASK_DST, PixelMapMask_Dst);
 GE_PARAMS_FIELD_ACCESSOR(GEPixelMapMaskParams, fillColor, PIXEL_MAP_MASK_FILL_COLOR, PixelMapMask_FillColor);
-GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchPercentShaderFilterParams, left, PIXEL_STRETCH_PERCENT_LEFT, PixelStretchPercent_Left);
-GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchPercentShaderFilterParams, top, PIXEL_STRETCH_PERCENT_TOP, PixelStretchPercent_Top);
-GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchPercentShaderFilterParams, right, PIXEL_STRETCH_PERCENT_RIGHT, PixelStretchPercent_Right);
-GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchPercentShaderFilterParams, bottom, PIXEL_STRETCH_PERCENT_BOTTOM, PixelStretchPercent_Bottom);
-GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchPercentShaderFilterParams, tileMode, PIXEL_STRETCH_PERCENT_TILE_MODE, PixelStretchPercent_TileMode);
+GE_PARAMS_FIELD_ACCESSOR(
+    GEPixelStretchPercentShaderFilterParams, left, PIXEL_STRETCH_PERCENT_LEFT, PixelStretchPercent_Left);
+GE_PARAMS_FIELD_ACCESSOR(
+    GEPixelStretchPercentShaderFilterParams, top, PIXEL_STRETCH_PERCENT_TOP, PixelStretchPercent_Top);
+GE_PARAMS_FIELD_ACCESSOR(
+    GEPixelStretchPercentShaderFilterParams, right, PIXEL_STRETCH_PERCENT_RIGHT, PixelStretchPercent_Right);
+GE_PARAMS_FIELD_ACCESSOR(
+    GEPixelStretchPercentShaderFilterParams, bottom, PIXEL_STRETCH_PERCENT_BOTTOM, PixelStretchPercent_Bottom);
+GE_PARAMS_FIELD_ACCESSOR(
+    GEPixelStretchPercentShaderFilterParams, tileMode, PIXEL_STRETCH_PERCENT_TILE_MODE, PixelStretchPercent_TileMode);
 GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchShaderFilterParams, left, PIXEL_STRETCH_LEFT, PixelStretch_Left);
 GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchShaderFilterParams, top, PIXEL_STRETCH_TOP, PixelStretch_Top);
 GE_PARAMS_FIELD_ACCESSOR(GEPixelStretchShaderFilterParams, right, PIXEL_STRETCH_RIGHT, PixelStretch_Right);
