@@ -165,6 +165,48 @@ HWTEST_F(GEPixelStretchShaderFilterTest, NamedPercentEffectForwardsParameters, T
 }
 
 /**
+ * @tc.name: NamedPixelEffectForwardsParameters
+ * @tc.desc: The named PixelStretch effect forwards all pixel and bool parameters through reflection.
+ * @tc.type: FUNC
+ * @tc.require: issue26800
+ */
+HWTEST_F(GEPixelStretchShaderFilterTest, NamedPixelEffectForwardsParameters, TestSize.Level1)
+{
+    Drawing::GEVisualEffect effect("PixelStretch");
+    effect.SetParam("PixelStretch_Left", 1.0f);
+    effect.SetParam("PixelStretch_Top", 2.0f);
+    effect.SetParam("PixelStretch_Right", 3.0f);
+    effect.SetParam("PixelStretch_Bottom", 4.0f);
+    constexpr auto tileMode = static_cast<int32_t>(Drawing::TileMode::REPEAT);
+    effect.SetParam("PixelStretch_TileMode", tileMode);
+    effect.SetParam("PixelStretch_IsPercent", true);
+
+    auto filter = GraphicsEffectEngine::GEEffectFactory::CreateFilter(effect.GetImpl());
+    ASSERT_NE(filter, nullptr);
+    ASSERT_EQ(filter->Type(), Drawing::GEFilterType::PIXEL_STRETCH);
+    auto stretch = std::static_pointer_cast<GEPixelStretchShaderFilter>(filter);
+    EXPECT_FLOAT_EQ(stretch->left_, 1.0f);
+    EXPECT_FLOAT_EQ(stretch->top_, 2.0f);
+    EXPECT_FLOAT_EQ(stretch->right_, 3.0f);
+    EXPECT_FLOAT_EQ(stretch->bottom_, 4.0f);
+    EXPECT_EQ(stretch->tileMode_, tileMode);
+    EXPECT_TRUE(stretch->isPercent_);
+
+    Drawing::GEVisualEffect pixelEffect("PixelStretch");
+    pixelEffect.SetParam("PixelStretch_Left", 2.0f);
+    pixelEffect.SetParam("PixelStretch_Right", -3.0f);
+    pixelEffect.SetParam("PixelStretch_IsPercent", false);
+
+    auto pixelFilter = GraphicsEffectEngine::GEEffectFactory::CreateFilter(pixelEffect.GetImpl());
+    ASSERT_NE(pixelFilter, nullptr);
+    ASSERT_EQ(pixelFilter->Type(), Drawing::GEFilterType::PIXEL_STRETCH);
+    auto pixelStretch = std::static_pointer_cast<GEPixelStretchShaderFilter>(pixelFilter);
+    EXPECT_FLOAT_EQ(pixelStretch->left_, 2.0f);
+    EXPECT_FLOAT_EQ(pixelStretch->right_, -3.0f);
+    EXPECT_FALSE(pixelStretch->isPercent_);
+}
+
+/**
  * @tc.name: NamedPercentEffectDrawsWithNodeWidth
  * @tc.desc: The named percent effect shrinks the image by a fraction of the node width.
  * @tc.type: FUNC
