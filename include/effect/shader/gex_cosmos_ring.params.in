@@ -42,7 +42,7 @@ struct [[ge::params(type=COSMOS_RING, name="CosmosRing")]] GEXCosmosRingParams {
     // highlight sits across the ring width. 0 keeps it centered on the ring center line;
     // positive moves the sampled pattern inward (toward the ring center).
     [[ge::prop(min=-4096.0, max=4096.0)]]
-    float noise2RadialOffset = 0.0f;
+    float noise2RadialOffset = 4.0f;
 
     // --- Second low-frequency flow field control (tunable while progress 0/1 stays seamless) ---
     // Flow frequency: integer noise cells per tile period; smaller is smoother and broader, must be positive
@@ -94,7 +94,7 @@ struct [[ge::params(type=COSMOS_RING, name="CosmosRing")]] GEXCosmosRingParams {
     float hlDispersionStrength = 1.0f;
     // Highlight tint strength: 0 = no tint, 1 = full midColor hue tint
     [[ge::prop(name="CosmosRing_HLTintStrength", min=0.0, max=1.0)]]
-    float hlTintStrength = 0.3f;
+    float hlTintStrength = 0.4f;
 
     // Three fixed colours of the highlight dispersion curve (RGB, no alpha)
     [[ge::prop(name="CosmosRing_HLCOuter", min={0.0f, 0.0f, 0.0f}, max={1.0f, 1.0f, 1.0f})]]
@@ -102,7 +102,7 @@ struct [[ge::params(type=COSMOS_RING, name="CosmosRing")]] GEXCosmosRingParams {
     [[ge::prop(name="CosmosRing_HLCMid", min={0.0f, 0.0f, 0.0f}, max={1.0f, 1.0f, 1.0f})]]
     Vector3f hlCMid = Vector3f(0.55f, 0.90f, 0.65f);
     [[ge::prop(name="CosmosRing_HLCInner", min={0.0f, 0.0f, 0.0f}, max={1.0f, 1.0f, 1.0f})]]
-    Vector3f hlCInner = Vector3f(0.55f, 0.65f, 0.90f);
+    Vector3f hlCInner = Vector3f(0.65f, 0.55f, 0.90f);
 
     // --- First pair, outer ring ---
     [[ge::prop(name="CosmosRing_HLP1OuterCenterAngle", min=0.0, max=360.0)]]
