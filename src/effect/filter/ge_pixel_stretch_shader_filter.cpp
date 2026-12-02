@@ -17,6 +17,7 @@
 
 #include <cmath>
 
+#include "draw/color.h"
 #include "draw/surface.h"
 #include "ge_log.h"
 
@@ -160,6 +161,7 @@ std::shared_ptr<Drawing::Image> GEPixelStretchShaderFilter::DrawPixelStretch(Dra
     if (offscreenCanvas == nullptr) {
         return nullptr;
     }
+    offscreenCanvas->Clear(Drawing::Color::COLOR_TRANSPARENT);
 
     Drawing::Matrix offscreenMat = canvasInfo_.mat;
     offscreenMat.PostTranslate(-canvasInfo_.materialDst.GetLeft(), -canvasInfo_.materialDst.GetTop());
