@@ -44,6 +44,7 @@
 #include "effect/filter/ge_mask_transition_shader_filter.h"
 #include "effect/filter/ge_mesa_blur_shader_filter.h"
 #include "effect/filter/ge_motion_blur_shader_filter.h"
+#include "effect/filter/ge_pixel_stretch_shader_filter.h"
 #include "effect/filter/ge_sdf_edge_light.h"
 #include "effect/filter/ge_sdf_from_image_filter.h"
 #include "effect/filter/ge_sound_wave_filter.h"
@@ -130,6 +131,7 @@ GE_FACTORY_REGISTER(GELightUpEffectShaderFilter)
 GE_FACTORY_REGISTER(GEMagnifierShaderFilter)
 GE_FACTORY_REGISTER(GEMaskTransitionShaderFilter)
 GE_FACTORY_REGISTER(GEMotionBlurShaderFilter)
+GE_FACTORY_REGISTER(GEPixelStretchShaderFilter)
 GE_FACTORY_REGISTER(GESDFFromImageFilter)
 GE_FACTORY_REGISTER(GESDFEdgeLight)
 GE_FACTORY_REGISTER(GESoundWaveFilter)
@@ -223,6 +225,24 @@ GE_FACTORY_REGISTER_CUSTOM(LINEAR_GRADIENT_BLUR,
         return std::make_shared<::OHOS::Rosen::GELinearGradientBlurShaderFilter>(*params);
     })
 
+GE_FACTORY_REGISTER_CUSTOM(PIXEL_STRETCH_PERCENT,
+    [](GEEffectFactory::VisualEffectImplPtr ve) -> std::shared_ptr<::OHOS::Rosen::Drawing::IGEFilterType> {
+        if (FactoryCheckNullptr(ve.get(), "PIXEL_STRETCH_PERCENT: VisualEffectImpl")) {
+            return nullptr;
+        }
+        auto params = ve->GetParams<::OHOS::Rosen::Drawing::GEPixelStretchPercentShaderFilterParams>();
+        if (FactoryCheckNullptr(params.get(), "PIXEL_STRETCH_PERCENT: GetParams")) {
+            return nullptr;
+        }
+        ::OHOS::Rosen::Drawing::GEPixelStretchShaderFilterParams stretchParams;
+        stretchParams.left = params->left;
+        stretchParams.top = params->top;
+        stretchParams.right = params->right;
+        stretchParams.bottom = params->bottom;
+        stretchParams.tileMode = params->tileMode;
+        stretchParams.isPercent = true;
+        return std::make_shared<::OHOS::Rosen::GEPixelStretchShaderFilter>(stretchParams);
+    })
 
 /*
  * 2. Shader effects
