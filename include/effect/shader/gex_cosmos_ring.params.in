@@ -92,7 +92,10 @@ struct [[ge::params(type=COSMOS_RING, name="CosmosRing")]] GEXCosmosRingParams {
     float hlInnerWidth = 5.78f;
     [[ge::prop(name="CosmosRing_HLDispersionStrength", min=0.0, max=10.0)]]
     float hlDispersionStrength = 1.0f;
-    // Highlight tint strength: 0 = no tint, 1 = full midColor hue tint
+    // Highlight tint color (independent of the base ring's midColor)
+    [[ge::prop(name="CosmosRing_HLTintColor", min={0.0f, 0.0f, 0.0f, 0.0f}, max={1.0f, 1.0f, 1.0f, 1.0f})]]
+    Vector4f hlTintColor = Vector4f(0.1922f, 0.3255f, 0.5961f, 1.0f);
+    // Highlight tint strength: 0 = no tint, 1 = full hlTintColor hue tint
     [[ge::prop(name="CosmosRing_HLTintStrength", min=0.0, max=1.0)]]
     float hlTintStrength = 0.4f;
 
