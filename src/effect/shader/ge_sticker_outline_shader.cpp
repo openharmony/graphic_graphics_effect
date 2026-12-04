@@ -82,7 +82,8 @@ constexpr char STICKER_OUTLINE_CARD_SHADER[] = R"(
         vec4 bandColor4 = bandColor.eval(fragCoord);
         vec4 tint = mix(vec4(1.0), vec4(bandColor4.rgb, 1.0), bandInfluence);
 
-        float outlineAlpha = 1.0 - smoothstep(outlineWidth - 2.0, outlineWidth + 2.0, distance);
+        float outlineAlpha = outlineWidth > 0.0 ?
+            1.0 - smoothstep(outlineWidth - 2.0, outlineWidth + 2.0, distance) : 0.0;
         float coverage = imageColor.a;
         float bandAlpha = outlineAlpha * (1.0 - coverage);
         vec3 resultPremul = imageColor.rgb * tint.rgb + bandColor4.rgb * bandAlpha;
