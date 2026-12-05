@@ -53,6 +53,7 @@ namespace Drawing {
 #include "effect/filter/ge_binarization_shader_filter.params.in"
 #include "effect/filter/ge_blur_bubbles_rise_filter.params.in"
 #include "effect/filter/ge_blur_shader_filter.params.in"
+#include "effect/filter/ge_color_matrix_filter.params.in"
 #include "effect/filter/ge_color_gradient_shader_filter.params.in"
 #include "effect/filter/ge_content_light_shader_filter.params.in"
 #include "effect/filter/ge_depth_occlusion_shader_filter.params.in"
