@@ -101,6 +101,7 @@ ohos_source_set("graphics_effect_src") {
     "src/effect/filter/ge_bezier_warp_shader_filter.cpp",
     "src/effect/filter/ge_binarization_shader_filter.cpp",
     "src/effect/filter/ge_blur_bubbles_rise_filter.cpp",
+    "src/effect/filter/ge_color_matrix_filter.cpp",
     "src/effect/filter/ge_color_gradient_shader_filter.cpp",
     "src/effect/filter/ge_content_light_shader_filter.cpp",
     "src/effect/filter/ge_depth_occlusion_shader_filter.cpp",

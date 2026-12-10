@@ -22,6 +22,7 @@
 #include "effect/filter/ge_binarization_shader_filter.h"
 #include "effect/filter/ge_blur_bubbles_rise_filter.h"
 #include "effect/filter/ge_blur_shader_filter.h"
+#include "effect/filter/ge_color_matrix_filter.h"
 #include "effect/filter/ge_color_gradient_shader_filter.h"
 #include "effect/filter/ge_content_light_shader_filter.h"
 #include "effect/filter/ge_depth_occlusion_shader_filter.h"
@@ -116,6 +117,7 @@ GE_FACTORY_REGISTER(GEBezierWarpShaderFilter)
 GE_FACTORY_REGISTER(GEBinarizationShaderFilter)
 GE_FACTORY_REGISTER(GEBlurBubblesRiseFilter)
 GE_FACTORY_REGISTER(GEBlurShaderFilter)
+GE_FACTORY_REGISTER(GEColorMatrixFilter)
 GE_FACTORY_REGISTER(GEColorGradientShaderFilter)
 GE_FACTORY_REGISTER(GEContentLightFilter)
 GE_FACTORY_REGISTER(GEDepthOcclusionShaderFilter)
